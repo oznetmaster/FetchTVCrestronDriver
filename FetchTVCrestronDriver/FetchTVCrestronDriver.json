@@ -1,0 +1,127 @@
+{
+  "SchemaVersion": "2.0",
+  "GeneralInformation": {
+    "MinSdkVersion": "30.0000.0000",
+    "Guid": "6a21a62f-afa2-45e8-bc22-868c71a561ae",
+    "DeviceType": "Cable Box",
+    "Manufacturer": "Fetch",
+    "BaseModel": "Fetch TV Mighty and Mini",
+    "OtherSupportedModels": [
+      "Fetch Mighty",
+      "Fetch Mini"
+    ],
+    "SupportedSeries": [
+      "Fetch TV"
+    ],
+    "DependencyGroup": "",
+    "Developer": {
+      "Company": "Neil Colvin",
+      "Contact": "Neil Colvin",
+      "Email": "",
+      "Website": "",
+      "PhoneNumber": ""
+    },
+    "DriverVersion": "0.1.001.0030",
+    "VersionDate": "2026-12-16 00:00:00.000"
+  },
+  "ConfigurationSteps": {
+    "Items": [
+      {
+        "Id": "ActivationCode",
+        "Title": "Fetch ID or activation code",
+        "Description": "Uses Fetch Mobi online for remote control. Credentials persist in driver configuration.",
+        "Required": true,
+        "Persistent": true,
+        "ValueType": "String",
+        "Masked": true
+      },
+      {
+        "Id": "Pin",
+        "Title": "Fetch PIN",
+        "Description": "Four digits including leading zeroes.",
+        "Required": true,
+        "Persistent": true,
+        "ValueType": "String",
+        "Masked": true
+      },
+      {
+        "Id": "Terminal",
+        "Title": "Fetch terminal ID or unique name",
+        "Description": "Use the ID shown in the FetchTVClient console. Never use the list position.",
+        "Required": true,
+        "Persistent": true,
+        "ValueType": "String",
+        "Masked": false
+      },
+      {
+        "Id": "EnableLivePauseRoutingGuard",
+        "Title": "Enable Live TV Pause Workaround",
+        "Description": "Ignore automatic Pause on live TV when this Fetch is no longer selected in any Home room.",
+        "Required": false,
+        "Persistent": true,
+        "ValueType": "Boolean",
+        "DefaultValue": false
+      },
+      {
+        "Id": "HomeFetchDeviceId",
+        "Title": "Home Fetch Device ID",
+        "Description": "Enter the device ID of this Fetch instance in Home.",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "HomeFetchSourceId",
+        "Title": "Home Fetch Media Source ID",
+        "Description": "Enter the Home media source ID associated with this Fetch instance. DevTools can read it from the Home media graph.",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshHost",
+        "Title": "Processor SSH Host",
+        "Description": "Leave blank to use the processor's primary IPv4 address.",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshUserName",
+        "Title": "Processor SSH User Name",
+        "Persistent": true,
+        "ValueType": "String"
+      },
+      {
+        "Id": "ProcessorSshPassword",
+        "Title": "Processor SSH Password",
+        "Persistent": true,
+        "ValueType": "String",
+        "Masked": true
+      },
+      {
+        "Id": "ProcessorSshFingerprint",
+        "Title": "Processor SSH Host Key Fingerprint",
+        "Description": "Enter the verified SHA-256 SSH host key fingerprint.",
+        "Persistent": true,
+        "ValueType": "String"
+      }
+    ],
+    "Steps": [
+      {
+        "StepId": "FetchControl",
+        "Items": [
+          "ActivationCode",
+          "Pin",
+          "Terminal",
+          "EnableLivePauseRoutingGuard",
+          "HomeFetchDeviceId",
+          "HomeFetchSourceId",
+          "ProcessorSshHost",
+          "ProcessorSshUserName",
+          "ProcessorSshPassword",
+          "ProcessorSshFingerprint"
+        ],
+        "NextStep": null
+      }
+    ],
+    "FirstStep": "FetchControl"
+  }
+}

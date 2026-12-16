@@ -1,0 +1,4 @@
+The .NET client depends on System.Text.Json, a .NET Foundation package.
+The Windows console distribution includes System.Text.Json and
+System.Security.Cryptography.ProtectedData. See ATTRIBUTIONS.md and the
+Microsoft license and package notices in the licenses directory.

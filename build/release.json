@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "FetchTVCrestronDriver",
+  "tagPrefix": "native-v2-v",
+  "makeLatest": false,
+  "versionFile": "build/ReleaseVersion.props",
+  "versionXPath": "/Project/PropertyGroup/Version",
+  "notesFile": "RELEASE-NOTES.md",
+  "packages": [{
+    "id": "CrestronHomeDriver.Fetch.MightyMini",
+    "project": "FetchTVCrestronDriver/FetchTVCrestronDriver.csproj",
+    "assembly": "FetchTVCrestronDriver",
+    "frameworks": [],
+    "symbols": false
+  }],
+  "applications": [],
+  "documents": ["README.md", "HELP.md", "RELEASE.md", "RELEASE-NOTES.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
+  "rawLibraries": false,
+  "libraryArchive": false
+}

@@ -1,0 +1,13 @@
+diff --git a/src/FetchTVClient/FetchRemote.cs b/src/FetchTVClient/FetchRemote.cs
+index c4bdda9..4f07d04 100644
+--- a/src/FetchTVClient/FetchRemote.cs
++++ b/src/FetchTVClient/FetchRemote.cs
+@@ -211,6 +211,8 @@ public sealed class FetchRemote : IDisposable
+ 		try
+ 			{
+ 			var report = await ReadPlaybackAsync (ct).ConfigureAwait (false);
++			if (paused && report == null)
++				report = await ReadPlaybackAsync (ct).ConfigureAwait (false);
+ 			if (report == null)
+ 				return;
+ 			if (!IsScanning (report.Playback))

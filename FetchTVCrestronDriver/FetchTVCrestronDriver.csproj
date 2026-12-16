@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <GenerateDriverPackage>false</GenerateDriverPackage>
+    <IsPackable>false</IsPackable>
+    <IsPackable Condition="'$(PackageDriverPkgPath)' != ''">true</IsPackable>
+    <PackageId>CrestronHomeDriver.Fetch.MightyMini</PackageId>
+    <PackageType>CrestronHomeDriver</PackageType>
+    <Description>Native Entity V2 Cable Box driver for Fetch Mighty and Mini on Crestron Home Early Access.</Description>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>fetch;mighty;mini;crestron;crestron-home;entity-v2</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PackageDriverPkgPath)' != ''">
+    <None Include="$(PackageDriverPkgPath)" Pack="true" PackagePath="/" />
+    <None Include="$(PackageDriverManifestPath)" Pack="true" PackagePath="/" />
+    <None Include="../README.md;../HELP.md;../THIRD-PARTY-NOTICES.txt;../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../licenses/**/*" Pack="true" PackagePath="licenses/%(RecursiveDir)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Crestron.DeviceDrivers.DevKit" Version="30.0.9" />
+    <Reference Include="Renci.SshNet" HintPath="../lib/Renci.SshNet/Renci.SshNet.dll" />
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+    <PackageReference Include="System.Formats.Asn1" Version="10.0.10" />
+    <PackageReference Include="FetchTVClient" Version="[1.0.2-beta.3]" GeneratePathProperty="true" />
+    <EmbeddedResource Include="FetchTVCrestronDriver.json" />
+    <InternalsVisibleTo Include="FetchTVCrestronDriver.Tests" />
+    <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute">
+      <_Parameter1>6a21a62f-afa2-45e8-bc22-868c71a561ae</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>
