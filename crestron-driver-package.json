@@ -6,7 +6,7 @@
   "payloadFile": "FetchTVCrestronDriver.pkg",
   "containsManagedDllPayload": false,
   "packageId": "CrestronHomeDriver.Fetch.MightyMini",
-  "packageVersion": "0.1.0-beta.1",
+  "packageVersion": "0.1.0-beta.2",
   "displayName": "FetchTVCrestronDriverV2",
   "vendor": "Fetch",
   "driverCategory": "Cable Box",

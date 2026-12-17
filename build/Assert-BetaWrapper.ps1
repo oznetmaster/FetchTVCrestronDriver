@@ -26,6 +26,10 @@ try {
     }
     $reader = [IO.StreamReader]::new($archive.GetEntry("$id.nuspec").Open())
     try { [xml]$nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    $tags = [string]$nuspec.package.metadata.tags -split '[\s;,]+'
+    foreach ($tag in 'crestron','crestron-home','driver','pkg') {
+        if ($tag -notin $tags) { throw "Missing Driver Feed Installer tag '$tag'." }
+    }
     $payload = $archive.GetEntry($payloadName).Open()
     try { $hash = (Get-FileHash -InputStream $payload).Hash.ToLowerInvariant() } finally { $payload.Dispose() }
     if ($delivery.packageId -cne $id -or $delivery.packageVersion -cne $Version -or $delivery.releaseChannel -cne 'beta' -or

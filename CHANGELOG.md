@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Add the required `driver` and `pkg` NuGet tags for discovery with Driver Feed Installer's compliance filter enabled.
+- Preserve driver build `0.1.001.0030`.
+
 ## 0.1.0-beta.1
 
 - First public Early Access beta for Fetch Mighty and Mini.

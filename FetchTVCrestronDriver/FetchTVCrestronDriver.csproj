@@ -11,7 +11,7 @@
     <PackageProjectUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>fetch;mighty;mini;crestron;crestron-home;entity-v2</PackageTags>
+    <PackageTags>fetch;mighty;mini;crestron;crestron-home;driver;pkg;entity-v2</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <PackageReadmeFile>README.md</PackageReadmeFile>
