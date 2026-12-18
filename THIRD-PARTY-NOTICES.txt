@@ -3,8 +3,7 @@ Copyright (c) 2026 Neil Colvin. See LICENSE.
 
 The embedded FetchTVClient is separately MIT-licensed. Its license, protocol
 attributions and runtime notices are in licenses/FetchTVClient. The embedded
-client is based on commit 47532d15b270e50981bae0969f06a6250b308faf with the
-Pause playback-state retry recorded in eng/FetchTVClient-PauseRetry.patch.
+client is the public FetchTVClient 1.0.2 package from commit e925e74b885d7cecbd38172472cc106adbe71660.
 
 SSH.NET comes from the Crestron-compatible fork used by the Kasa/Tapo driver.
 See licenses/SSH.NET and lib/Renci.SshNet/README.md. BouncyCastle and Microsoft

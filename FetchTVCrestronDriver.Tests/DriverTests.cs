@@ -71,10 +71,24 @@ public class DriverTests
         Assert.Throws<InvalidDataException>(() => FetchPauseRouteGuard.IsFetchRouted(18, zones));
 
     [Test]
+    public void WakeUsesSelectionEdgesAndIgnoresTheAlreadySelectedSourceOnStartup()
+    {
+        var selection = new FetchWakeSelection();
+        Assert.That(new[] { true, true, false, true, true, false, true }.Select(selection.Observe).ToArray(),
+            Is.EqualTo(new[] { false, false, false, true, false, false, true }));
+    }
+
+    [TestCase("[{\"CurrentVideoSourceId\":21,\"CurrentAudioSourceId\":18}]", false)]
+    [TestCase("[{\"CurrentVideoSourceId\":\"18\",\"CurrentAudioSourceId\":21}]", true)]
+    [TestCase("[null,{\"CurrentVideoSourceId\":0}]", false)]
+    public void FetchWakeRequiresTheConfiguredVideoSource(string zones, bool selected)
+        => Assert.That(FetchPauseRouteGuard.IsFetchVideoSelected(18, zones), Is.EqualTo(selected));
+
+    [Test]
     public void UsesPinnedClientVersion()
     {
         var version = typeof(FetchRemote).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!;
-        Assert.That(version.InformationalVersion.Split('+')[0], Is.EqualTo("1.0.2-beta.3"));
+        Assert.That(version.InformationalVersion.Split('+')[0], Is.EqualTo("1.0.2"));
     }
 
     [TestCase(12, null, true)]
@@ -85,19 +99,6 @@ public class DriverTests
         => Assert.That(FetchLanPresence.KeepOnline(TimeSpan.FromSeconds(outage),
             evidenceAge.HasValue ? TimeSpan.FromSeconds(evidenceAge.Value) : null), Is.EqualTo(expected));
 
-    [TestCase(null, null, true, "ping")]
-    [TestCase("uuid:mini", null, true, "ping")]
-    [TestCase("uuid:mini", "uuid:other", true, null)]
-    [TestCase("uuid:mini", "uuid:MINI", false, "Fetch LAN service")]
-    [TestCase(null, null, false, null)]
-    public void PingCanKeepTheCloudReportedAddressOnlineWithoutAFetchService(
-        string? knownIdentity, string? reportedIdentity, bool pingReplied, string? expectedEvidence)
-    {
-        string? evidence = FetchLanPresence.GetEvidence(knownIdentity, reportedIdentity, pingReplied);
-        Assert.That(evidence, Is.EqualTo(expectedEvidence));
-        Assert.That(FetchLanPresence.KeepOnline(TimeSpan.FromSeconds(56), evidence == null ? null : TimeSpan.Zero),
-            Is.EqualTo(expectedEvidence != null));
-    }
 
     [TestCase("Fetch Technologies Co., Ltd", "Fetch DLNA1.5 DMS", "uuid:mighty", "uuid:mighty")]
     [TestCase("Hybroad", "H626T", "uuid:mini", "uuid:mini")]

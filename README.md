@@ -13,7 +13,7 @@ The driver is distributed as a Crestron `.pkg` and as a prerelease NuGet wrapper
 
 ## Development
 
-Use PowerShell 7, .NET 10 and the .NET Framework 4.7.2 targeting pack. Restore with the privately built [client dependency](eng/README.md) and NuGet.org. Run:
+Use PowerShell 7, .NET 10 and the .NET Framework 4.7.2 targeting pack. Restore from NuGet.org using the pinned [FetchTVClient 1.0.2 dependency](eng/README.md). Run:
 
 ```powershell
 dotnet test FetchTVCrestronDriver.Tests/FetchTVCrestronDriver.Tests.csproj -c Release -f net472

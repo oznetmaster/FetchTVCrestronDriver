@@ -8,7 +8,7 @@
 
 ## Availability and playback
 
-Control uses Fetch Mobi over the internet. An interruption can disable cloud commands while the box continues local playback. The driver uses fresh LAN service feedback or ping from the receiver's last cloud-reported address to keep Home from dropping the source during that interruption.
+Control uses Fetch Mobi over the internet. An interruption can disable cloud commands while the box continues local playback. The driver uses fresh LAN service feedback or ping to keep Home from dropping the source during that interruption. After learning a receiver's identity on the LAN, the driver can rediscover a changed address by its MAC address. Each instance maintains its own identity.
 
 The optional **Enable Live TV Pause Workaround** checks the active Fetch source through the processor's SSH media query. Configure the Home device and source IDs, processor SSH details, and verified SSH host key fingerprint only if the workaround is needed. Recorded and time-shifted playback use the regular Pause path. If the route query fails, the workaround leaves a live broadcast running.
 

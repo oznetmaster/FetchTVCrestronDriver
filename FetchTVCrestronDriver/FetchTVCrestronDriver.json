@@ -21,8 +21,8 @@
       "Website": "",
       "PhoneNumber": ""
     },
-    "DriverVersion": "0.1.001.0030",
-    "VersionDate": "2026-12-16 00:00:00.000"
+    "DriverVersion": "0.1.001.0035",
+    "VersionDate": "2026-12-18 00:00:00.000"
   },
   "ConfigurationSteps": {
     "Items": [
@@ -55,8 +55,8 @@
       },
       {
         "Id": "EnableLivePauseRoutingGuard",
-        "Title": "Enable Live TV Pause Workaround",
-        "Description": "Ignore automatic Pause on live TV when this Fetch is no longer selected in any Home room.",
+        "Title": "Enable Fetch Routing Workaround",
+        "Description": "Wake this Fetch when newly selected for video and protect live TV from automatic Pause when deselected.",
         "Required": false,
         "Persistent": true,
         "ValueType": "Boolean",

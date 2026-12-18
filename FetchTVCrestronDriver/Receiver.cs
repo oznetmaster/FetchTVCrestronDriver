@@ -109,6 +109,7 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
             current = session;
             _ = Task.Run(() => RunAsync(session));
             _ = Task.Run(() => MonitorPresenceAsync(session));
+            _ = Task.Run(() => WatchSourceSelectionAsync(session));
             return null;
         }
     }
@@ -234,10 +235,7 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
     private async Task MonitorPresenceAsync(Session session)
     {
         var token = session.Stop.Token;
-        string? identity = null;
-        string boundAddress = "";
-        string? evidence = null;
-        DateTime? lastLan = null;
+        var binding = new FetchLanBinding();
         try
         {
             using var lan = new FetchLanPresence();
@@ -251,31 +249,23 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
                     address = session.LastCloudAddress;
                     outage = session.CloudLostAt;
                 }
-                // The address belongs to the configured terminal's last successful cloud report.
-                if (address != boundAddress)
+                binding.UseCloudAddress(address);
+                if (binding.Address.Length > 0 && (outage.HasValue || binding.NeedsIdentity))
                 {
-                    boundAddress = address;
-                    identity = null;
-                    evidence = null;
-                    lastLan = null;
-                }
-                if (address.Length > 0 && (outage.HasValue || identity == null))
-                {
-                    var found = await lan.ReadIdentityAsync(address, token).ConfigureAwait(false);
-                    bool pingReplied = outage.HasValue && found == null &&
-                        await FetchLanPresence.RepliesToPingAsync(address, token).ConfigureAwait(false);
-                    string? observed = FetchLanPresence.GetEvidence(identity, found, pingReplied);
-                    if (observed != null)
+                    bool ping = await FetchLanPresence.RepliesToPingAsync(binding.Address, token).ConfigureAwait(false);
+                    string? mac = FetchLanNeighbors.ReadMac(binding.Address);
+                    string? found = await lan.ReadIdentityAsync(binding.Address, token).ConfigureAwait(false);
+                    bool foundAtCurrentAddress;
+                    lock (sync)
                     {
-                        identity ??= found;
-                        evidence = observed;
-                        lastLan = DateTime.UtcNow;
+                        if (current != session || disposed) return;
+                        // A new cloud report may arrive while the LAN probes are in flight.
+                        if (session.LastCloudAddress != address || session.CloudLostAt != outage) continue;
+                        foundAtCurrentAddress = binding.Observe(found, mac, ping, !outage.HasValue, DateTime.UtcNow);
                     }
-                    else if (found != null)
-                    {
-                        evidence = null;
-                        lastLan = null;
-                    }
+                    if (outage.HasValue && !foundAtCurrentAddress &&
+                        await binding.RediscoverAsync(DateTime.UtcNow, FetchLanNeighbors.FindAsync, token).ConfigureAwait(false))
+                        log.Info($"Fetch LAN rediscovered the receiver at {binding.Address} using its verified MAC.");
                 }
 
                 lock (sync)
@@ -285,13 +275,13 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
                         session.LastCloudAddress == address)
                     {
                         var now = DateTime.UtcNow;
-                        if (evidence != null && now - lastLan < FetchLanPresence.LanEvidenceLifetime)
+                        if (binding.Evidence != null && now - binding.LastSeenAt < FetchLanPresence.LanEvidenceLifetime)
                         {
-                            string message = $"Receiver reachable on LAN ({evidence}). Reconnecting to Fetch cloud.";
+                            string message = $"Receiver reachable on LAN ({binding.Evidence}). Reconnecting to Fetch cloud.";
                             if (lastOnline) UpdateStatus(session, message);
                             else Publish(session, cached, message, fromCloud: false);
                         }
-                        else if (lastOnline && !FetchLanPresence.KeepOnline(now - outage.Value, now - lastLan))
+                        else if (lastOnline && !FetchLanPresence.KeepOnline(now - outage.Value, now - binding.LastSeenAt))
                             Publish(session, new BoxState(), "Receiver unreachable", fromCloud: false);
                     }
                 }
@@ -314,11 +304,14 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
     }
 
     // Keep rapid digit presses ordered. Commands queued against an old socket are never replayed.
-    private void Queue(Func<FetchRemote, CancellationToken, Task> command)
+    private void Queue(Func<FetchRemote, CancellationToken, Task> command) => _ = QueueAsync(command);
+
+    private Task QueueAsync(Func<FetchRemote, CancellationToken, Task> command)
     {
         lock (sync)
         {
-            if (current is not Session session || session.Remote is not FetchRemote remote || session.CloudLostAt.HasValue || session.Pending >= 16) return;
+            if (current is not Session session || session.Remote is not FetchRemote remote || session.CloudLostAt.HasValue || session.Pending >= 16)
+                return Task.CompletedTask;
             session.Pending++;
             var expires = DateTime.UtcNow.AddSeconds(3);
             session.Tail = session.Tail.ContinueWith(async _ =>
@@ -332,6 +325,7 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
                 catch (Exception e) { if (!session.Stop.IsCancellationRequested) log.Warning("Fetch command skipped (" + e.GetType().Name + ")."); }
                 finally { lock (sync) session.Pending--; }
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            return session.Tail;
         }
     }
 

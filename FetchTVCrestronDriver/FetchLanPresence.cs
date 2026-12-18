@@ -63,14 +63,6 @@ internal sealed class FetchLanPresence : IDisposable
         }
     }
 
-    internal static string? GetEvidence(string? knownIdentity, string? reportedIdentity, bool pingReplied)
-    {
-        if (reportedIdentity == null) return pingReplied ? "ping" : null;
-        if (knownIdentity == null || string.Equals(knownIdentity, reportedIdentity, StringComparison.OrdinalIgnoreCase))
-            return "Fetch LAN service";
-        return null;
-    }
-
     internal static async Task<string?> ReadIdentityAsync(HttpContent content)
     {
         // Let XML detect the encoding. The processor's HTTP stack treats the

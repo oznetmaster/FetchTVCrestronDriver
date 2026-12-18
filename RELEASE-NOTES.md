@@ -1,11 +1,12 @@
-# Fetch TV Driver V2 0.1.0-beta.2
+# Fetch TV Driver V2 0.1.0-beta.3
 
-This beta adds the required `driver` and `pkg` NuGet tags so Driver Feed Installer can find the package with **Include prerelease** and **Only compliant driver packages** enabled. It packages the same native Entity V2 Cable Box driver for Fetch Mighty and Mini as beta.1. This release uses driver build `0.1.001.0030`, which was tested on the development lab. The supported firmware floor for this beta is Crestron Home Early Access 4.013.0179.
+Driver build 0.1.001.0035 targets Crestron Home Early Access 4.013.0179 or later and embeds the public FetchTVClient 1.0.2 package.
 
-- Uses the Fetch Mobi cloud service for commands and playback feedback. One driver instance connects to one Fetch box.
-- Keeps the receiver available to Home during a cloud interruption while recent LAN evidence is available. Cloud commands resume after reconnection.
-- Retries a missing playback-state reply once on Pause. A PAUSED or missing reply does not result in a toggle.
+- Retry missing playback-state feedback and preserve live broadcasts during automatic source changes.
+- Wake a selected receiver from standby while respecting Home's Always keep device on option.
+- Retain LAN presence during Fetch Mobi cloud outages and rediscover a receiver whose IP address changes using its learned MAC identity.
+- Continue to expose the compliant NuGet wrapper and loader manifest.
 
-The released build passed six Pause and Play cycles on a Mighty recording and kept the recording paused on a repeated Pause. Earlier development builds verified Mighty and Mini configuration, source transitions, and a Mini cloud interruption beyond the 35-second grace period. A temporary instrumented build verified the retry with a forced missing reply while the Mighty was both playing and paused.
+Development testing of the preceding builds confirmed standby wake, continued LAN availability during a cloud outage exceeding 35 seconds, and local address migration with cloud connectivity available. Simulated tests cover a simultaneous cloud outage and DHCP address change, including rejection of the other receiver's identity. Build 0.1.001.0035 is validated offline against the public client. Live testing of that exact package remains pending.
 
-See [HELP.md](HELP.md) for installation and setup. This is an independent beta integration. Fetch service changes may affect availability.
+See [HELP.md](HELP.md) for installation and setup. Fetch Mobi is a cloud service and may change independently of this driver.

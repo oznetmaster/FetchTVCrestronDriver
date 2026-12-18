@@ -30,7 +30,7 @@
     <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="System.Formats.Asn1" Version="10.0.10" />
-    <PackageReference Include="FetchTVClient" Version="[1.0.2-beta.3]" GeneratePathProperty="true" />
+    <PackageReference Include="FetchTVClient" Version="[1.0.2]" GeneratePathProperty="true" />
     <EmbeddedResource Include="FetchTVCrestronDriver.json" />
     <InternalsVisibleTo Include="FetchTVCrestronDriver.Tests" />
     <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute">

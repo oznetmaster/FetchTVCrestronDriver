@@ -60,8 +60,8 @@
       },
       "FetchTVClient": {
         "type": "Transitive",
-        "resolved": "1.0.2-beta.3",
-        "contentHash": "O81bTJFPDxBc6OqJHf+r3x2CpgEgqcXyhTlkX4DbjLYsZELmebsbT9j+MnsFR4LGrVX76DRqvb/UMJwnZ83avw==",
+        "resolved": "1.0.2",
+        "contentHash": "7cduo+rV6Ghr69Lx4+bTu1CiOKJgbzpmRDV/duWLFqZcLUMJ9GCuMs/bfThUYTBa4NO+lpEKLYYKpq5dzCa76Q==",
         "dependencies": {
           "System.Text.Json": "10.0.16"
         }
@@ -281,7 +281,7 @@
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "Crestron.DeviceDrivers.DevKit": "[30.0.9, )",
-          "FetchTVClient": "[1.0.2-beta.3, 1.0.2-beta.3]",
+          "FetchTVClient": "[1.0.2, 1.0.2]",
           "Microsoft.Bcl.Memory": "[10.0.12, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
           "System.Formats.Asn1": "[10.0.10, )"

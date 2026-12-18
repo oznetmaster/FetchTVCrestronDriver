@@ -1,12 +1,5 @@
 # Embedded client build
 
-FetchTVClient is an independent MIT-licensed project. The released driver embeds its .NET Framework 4.7.2 assembly.
+FetchTVClient is an independent MIT-licensed project. The driver embeds the .NET Framework 4.7.2 assembly from [FetchTVClient 1.0.2](https://www.nuget.org/packages/FetchTVClient/1.0.2), built from [commit e925e74](https://github.com/oznetmaster/FetchTVClient/tree/e925e74b885d7cecbd38172472cc106adbe71660).
 
-For development builds, use a clean checkout of [FetchTVClient at 47532d1](https://github.com/oznetmaster/FetchTVClient/tree/47532d15b270e50981bae0969f06a6250b308faf), apply `FetchTVClient-PauseRetry.patch`, and build the internal package into a local feed.
-
-```powershell
-git apply /path/to/FetchTVClient-PauseRetry.patch
-dotnet pack src/FetchTVClient/FetchTVClient.csproj -c Release -p:Version=1.0.2-beta.3 -o /path/to/local-feed
-```
-
-Restore the Fetch driver solution with that local feed and NuGet.org. The prerelease workflow verifies and publishes the frozen driver payload. The client build itself is a development input and is independent of the driver release.
+Restore the driver from NuGet.org. The patch retained in this directory documents the private client used for beta.1 and beta.2. The public 1.0.2 package supersedes that build.

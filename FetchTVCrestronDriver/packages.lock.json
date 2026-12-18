@@ -20,9 +20,9 @@
       },
       "FetchTVClient": {
         "type": "Direct",
-        "requested": "[1.0.2-beta.3, 1.0.2-beta.3]",
-        "resolved": "1.0.2-beta.3",
-        "contentHash": "O81bTJFPDxBc6OqJHf+r3x2CpgEgqcXyhTlkX4DbjLYsZELmebsbT9j+MnsFR4LGrVX76DRqvb/UMJwnZ83avw==",
+        "requested": "[1.0.2, 1.0.2]",
+        "resolved": "1.0.2",
+        "contentHash": "7cduo+rV6Ghr69Lx4+bTu1CiOKJgbzpmRDV/duWLFqZcLUMJ9GCuMs/bfThUYTBa4NO+lpEKLYYKpq5dzCa76Q==",
         "dependencies": {
           "System.Text.Json": "10.0.16"
         }

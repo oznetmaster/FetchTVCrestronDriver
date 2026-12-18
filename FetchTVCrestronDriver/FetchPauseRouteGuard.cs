@@ -37,26 +37,12 @@ internal sealed class FetchPauseRouteGuard(FetchPauseRouteSettings settings, Act
                 throw new InvalidDataException("The Home media source ID is not configured.");
             // Give Home time to publish the deselection before checking a potentially automatic Pause.
             await Task.Delay(460, token).ConfigureAwait(false);
-            string host = Settings.Host.Length != 0 ? Settings.Host : Dns.GetHostEntry(Dns.GetHostName()).AddressList
-                .First(address => address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address)).ToString();
-            using var ssh = new SshClient(host, Settings.User, Settings.Password);
-            ssh.ConnectionInfo.Timeout = QueryTimeout;
-            ssh.HostKeyReceived += (_, key) => key.CanTrust = string.Equals(
-                key.FingerPrintSHA256.TrimEnd('='), Settings.Fingerprint, StringComparison.Ordinal);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(QueryTimeout);
-            var connection = Task.Run(() => ssh.Connect());
-            if (await Task.WhenAny(connection, Task.Delay(Timeout.Infinite, deadline.Token)).ConfigureAwait(false) != connection)
-            {
-                _ = connection.ContinueWith(fault => _ = fault.Exception, CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-                deadline.Token.ThrowIfCancellationRequested();
-            }
-            await connection.ConfigureAwait(false);
-            using var shell = ssh.CreateShellStream("xterm", 152, 28, 1024, 768, 65536);
-            shell.WriteLine("enableprogramcmd");
+            using var connection = new FetchHomeRoutes(Settings);
+            await connection.ConnectAsync(deadline.Token).ConfigureAwait(false);
             stage = "reading Home room routes";
-            var response = await ReadJsonAsync(shell, "ch media list Zones", '[', deadline.Token).ConfigureAwait(false);
+            var response = await connection.ReadZonesAsync(deadline.Token).ConfigureAwait(false);
             bool routed = IsFetchRouted(sourceId, response);
             reportDecision(routed ? "Manual live Pause allowed while Fetch is selected" : "Live Pause ignored because Fetch is no longer selected");
             return routed;
@@ -75,10 +61,55 @@ internal sealed class FetchPauseRouteGuard(FetchPauseRouteSettings settings, Act
     }
 
     internal static bool IsFetchRouted(int sourceId, string response)
+        => ReadZones(response).Any(zone => zone?.CurrentVideoSourceId == sourceId || zone?.CurrentAudioSourceId == sourceId);
+
+    internal static bool IsFetchVideoSelected(int sourceId, string response)
+        => ReadZones(response).Any(zone => zone?.CurrentVideoSourceId == sourceId);
+
+    private static HomeMediaZone?[] ReadZones(string response)
     {
         var zones = JsonSerializer.Deserialize(response, HomeMediaZoneJsonContext.Default.HomeMediaZoneArray);
         if (zones is not { Length: > 0 }) throw new InvalidDataException("Home did not report any room routes.");
-        return zones.Any(zone => zone?.CurrentVideoSourceId == sourceId || zone?.CurrentAudioSourceId == sourceId);
+        return zones;
+    }
+}
+
+internal sealed class FetchHomeRoutes : IDisposable
+{
+    private readonly SshClient ssh;
+    private ShellStream? shell;
+
+    internal FetchHomeRoutes(FetchPauseRouteSettings settings)
+    {
+        string host = settings.Host.Length != 0 ? settings.Host : Dns.GetHostEntry(Dns.GetHostName()).AddressList
+            .First(address => address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address)).ToString();
+        ssh = new SshClient(host, settings.User, settings.Password);
+        ssh.ConnectionInfo.Timeout = TimeSpan.FromSeconds(8);
+        ssh.HostKeyReceived += (_, key) => key.CanTrust = string.Equals(
+            key.FingerPrintSHA256.TrimEnd('='), settings.Fingerprint, StringComparison.Ordinal);
+    }
+
+    internal async Task ConnectAsync(CancellationToken token)
+    {
+        var connection = Task.Run(() => ssh.Connect());
+        if (await Task.WhenAny(connection, Task.Delay(Timeout.Infinite, token)).ConfigureAwait(false) != connection)
+        {
+            _ = connection.ContinueWith(fault => _ = fault.Exception, CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            token.ThrowIfCancellationRequested();
+        }
+        await connection.ConfigureAwait(false);
+        shell = ssh.CreateShellStream("xterm", 152, 28, 1024, 768, 65536);
+        shell.WriteLine("enableprogramcmd");
+    }
+
+    internal Task<string> ReadZonesAsync(CancellationToken token) =>
+        ReadJsonAsync(shell ?? throw new IOException("Home route connection is not open."), "ch media list Zones", '[', token);
+
+    public void Dispose()
+    {
+        shell?.Dispose();
+        ssh.Dispose();
     }
 
     private static async Task<string> ReadJsonAsync(ShellStream shell, string command, char start, CancellationToken token)

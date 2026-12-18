@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Embed public FetchTVClient 1.0.2.
+- Rediscover changed receiver addresses by learned MAC identity during cloud outages.
+- Improve standby wake and live TV pause handling.
+- Package driver build 0.1.001.0035.
+
 ## 0.1.0-beta.2
 
 - Add the required `driver` and `pkg` NuGet tags for discovery with Driver Feed Installer's compliance filter enabled.
