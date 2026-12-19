@@ -20,7 +20,7 @@
     <None Include="$(PackageDriverPkgPath)" Pack="true" PackagePath="/" />
     <None Include="$(PackageDriverManifestPath)" Pack="true" PackagePath="/" />
     <None Include="../README.md;../HELP.md;../THIRD-PARTY-NOTICES.txt;../LICENSE" Pack="true" PackagePath="/" />
-    <None Include="../licenses/**/*" Pack="true" PackagePath="licenses/%(RecursiveDir)" />
+    <None Include="../licenses/**/*" Pack="true" PackagePath="licenses/" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Crestron.DeviceDrivers.DevKit" Version="30.0.9" />
@@ -38,3 +38,4 @@
     </AssemblyAttribute>
   </ItemGroup>
 </Project>
+

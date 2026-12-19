@@ -21,7 +21,7 @@
       "Website": "",
       "PhoneNumber": ""
     },
-    "DriverVersion": "0.1.001.0035",
+    "DriverVersion": "0.1.001.0036",
     "VersionDate": "2026-12-18 00:00:00.000"
   },
   "ConfigurationSteps": {
@@ -125,3 +125,4 @@
     "FirstStep": "FetchControl"
   }
 }
+

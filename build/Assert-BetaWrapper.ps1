@@ -38,5 +38,19 @@ try {
         $nuspec.SelectNodes("//*[local-name()='dependency']").Count -ne 0) {
         throw 'The beta wrapper does not match its manifest and standalone payload.'
     }
+    $embeddedPackage = [IO.Compression.ZipFile]::OpenRead((Join-Path $Directory $payloadName))
+    try {
+        $entries = @($embeddedPackage.Entries | Where-Object FullName -CEQ 'THIRD-PARTY-NOTICES.txt')
+        if ($entries.Count -ne 1) { throw 'The standalone driver package must contain exactly one root dependency notice.' }
+        $inside = $entries[0].Open()
+        $outside = $archive.GetEntry('THIRD-PARTY-NOTICES.txt').Open()
+        try {
+            $noticeHash = (Get-FileHash -InputStream $inside).Hash.ToLowerInvariant()
+            if ($noticeHash -cne $delivery.noticesSha256 -or (Get-FileHash -InputStream $outside).Hash.ToLowerInvariant() -cne $noticeHash) {
+                throw 'Driver and wrapper dependency notices differ.'
+            }
+        } finally { $inside.Dispose(); $outside.Dispose() }
+    } finally { $embeddedPackage.Dispose() }
 } finally { $archive.Dispose() }
 Write-Host "Verified $id $Version and frozen SHA-256 $packageHash"
+
