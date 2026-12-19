@@ -1,2 +1,6 @@
 * text=auto
 *.cs text eol=crlf
+
+tools/Assert-PublicDriverArtifacts.ps1 text eol=lf
+
+tools/Test-PublicDriverArtifacts.ps1 text eol=lf
