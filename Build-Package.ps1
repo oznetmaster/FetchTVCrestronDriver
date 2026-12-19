@@ -1,8 +1,10 @@
+# Copyright (c) 2026 Neil Colvin. MIT with Commons Clause; see LICENSE.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $ManifestUtil,
     [Parameter(Mandatory)][string] $ILRepack,
     [Parameter(Mandatory)][string] $BuildAutomation,
+    [Parameter(Mandatory)][string] $DevToolsConsole,
     [switch] $Restore
 )
 $ErrorActionPreference='Stop'
@@ -12,10 +14,12 @@ $definition=Join-Path $project "$name.json"
 $info=(Get-Content $definition -Raw | ConvertFrom-Json).GeneralInformation
 if ([Reflection.AssemblyName]::GetAssemblyName($ManifestUtil).Version -notlike '30.*') { throw 'Use SDK 30 ManifestUtil.' }
 $stage=Join-Path $PSScriptRoot "artifacts/$($info.DriverVersion)"
+if (Test-Path -LiteralPath $stage) { throw 'Use a new driver version or preserve the previous package before rebuilding.' }
 $bin=Join-Path $stage "build-$([Guid]::NewGuid().ToString('N'))"
 [string[]]$extra=if ($Restore) {@()} else {@('--no-restore')}
 dotnet build "$project/$name.csproj" -c Release --output $bin @extra
 if($LASTEXITCODE){throw 'Driver build failed'}
+$driverAssembly=Join-Path $bin "$name.dll"
 $payload=Join-Path $stage "patched/$name.dll"
 $merged=Join-Path $stage "merged/$name.dll"
 $list=Join-Path $stage 'merge-inputs.txt'
@@ -23,12 +27,21 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $payload) -Force | Out-Nu
 $dependencies=Get-ChildItem -LiteralPath $bin -Filter '*.dll' | Where-Object {
     $_.Name -ne "$name.dll" -and $_.Name -notmatch '^(Crestron\.|CrestronCertifiedDriverResourcesLibrary\.|RAD|SimplSharp|Ir)'
 } | Select-Object -ExpandProperty FullName
-@("$bin/$name.dll"; $dependencies) | Set-Content $list -Encoding utf8NoBOM
+@($driverAssembly; $dependencies) | Set-Content $list -Encoding utf8NoBOM
 $fx='C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2'
-& "$BuildAutomation/DriverPackaging/ILRepackMerge.ps1" -TargetPath "$bin/$name.dll" -OutputPath $merged -InputListFile $list -LibDir $bin -ToolDirectory $ILRepack -FxRefDir $fx -FxRuntimeDir "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+& "$BuildAutomation/DriverPackaging/ILRepackMerge.ps1" -TargetPath $driverAssembly -OutputPath $merged -InputListFile $list -LibDir $bin -ToolDirectory $ILRepack -FxRefDir $fx -FxRuntimeDir "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 & "$BuildAutomation/DriverPackaging/PatchMergedAssembly.ps1" -AssemblyPath $merged -OutputPath $payload -CecilPath "$ILRepack/Mono.Cecil.dll" -InputListFile $list -ManifestPath $definition
+$inventory = Join-Path $PSScriptRoot 'dependency-notices.json'
+$include = Join-Path (Split-Path $payload -Parent) 'IncludeInPkg'
+New-Item -ItemType Directory -Path $include | Out-Null
+$receipt = Join-Path $stage 'notices-stage.json'
+$report = Join-Path $stage 'packaged-notices.json'
+& $DevToolsConsole submission dependency-notices stage --manifest $inventory --merge-inputs $list --driver-assembly $driverAssembly --include-directory $include --receipt $receipt
+if ($LASTEXITCODE) { throw 'Merged dependency notice staging failed.' }
 dotnet exec --roll-forward LatestMajor $ManifestUtil --file $payload --lib $bin --output $stage --output-format json
 if($LASTEXITCODE){throw 'ManifestUtil failed'}
+& $DevToolsConsole submission dependency-notices verify --manifest $inventory --merge-inputs $list --driver-assembly $driverAssembly --receipt $receipt --package "$stage/$name.pkg" --report $report
+if ($LASTEXITCODE) { throw 'Packaged dependency notice verification failed.' }
 $zip=[IO.Compression.ZipFile]::OpenRead("$stage/$name.pkg")
 try {
     $reader=[IO.StreamReader]::new($zip.GetEntry("$name.dat").Open())
@@ -37,5 +50,4 @@ try {
     if (!$zip.GetEntry("$name.dll")) {throw 'Missing driver assembly'}
 } finally { $zip.Dispose() }
 Get-FileHash "$stage/$name.pkg"
-$feed = Join-Path $stage 'feed'
-& "$BuildAutomation/DriverPackaging/Pack-DriverNuGet.ps1" -Root $PSScriptRoot -Project "$name/$name.csproj" -PackagePath "$stage/$name.pkg" -Version '0.1.1' -PackageId 'CrestronHomeDriver.Fetch.MightyMini' -DisplayName $info.BaseModel -Vendor $info.Manufacturer -Category $info.DeviceType -IncludePayloadSha256 -OutputDirectory $feed
+

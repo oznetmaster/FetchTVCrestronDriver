@@ -1,2 +1,8 @@
 * text=auto
 *.cs text eol=crlf
+
+# Preserve exact reviewed license and notice bytes.
+/LICENSE -text
+/licenses/** -text
+/lib/Renci.SshNet/LICENSE-Renci.SshNet.txt -text
+/THIRD-PARTY-NOTICES.txt -text

@@ -19,4 +19,5 @@ Use PowerShell 7, .NET 10 and the .NET Framework 4.7.2 targeting pack. Restore f
 dotnet test FetchTVCrestronDriver.Tests/FetchTVCrestronDriver.Tests.csproj -c Release -f net472
 ```
 
-For a development package, use `Build-Package.ps1` with Crestron SDK 30 ManifestUtil, ILRepack 2.0.45 and the shared BuildAutomation driver packaging scripts.
+For a development package, use `Build-Package.ps1` with Crestron SDK 30 ManifestUtil, ILRepack 2.0.45, the shared BuildAutomation driver packaging scripts, and the full DevTools console 1.33.0. The build stages and verifies the exact dependency notices against the DLLs actually merged, using dependency-notices.json.
+

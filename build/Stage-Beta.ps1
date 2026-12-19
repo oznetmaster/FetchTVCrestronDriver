@@ -23,6 +23,13 @@ $archive = [IO.Compression.ZipFile]::OpenRead($payload.FullName)
 try {
     $entry = $archive.GetEntry("$($spec.assembly).dat")
     if (!$entry -or !$archive.GetEntry("$($spec.assembly).dll")) { throw 'Missing driver payload entries.' }
+    $notices = @($archive.Entries | Where-Object FullName -CEQ 'THIRD-PARTY-NOTICES.txt')
+    if ($notices.Count -ne 1) { throw 'The frozen package is missing its reviewed dependency notices.' }
+    $stream = $notices[0].Open()
+    try { $noticeHash = (Get-FileHash -InputStream $stream).Hash.ToLowerInvariant() } finally { $stream.Dispose() }
+    if ($noticeHash -cne $delivery.noticesSha256 -or (Get-FileHash (Join-Path $root 'THIRD-PARTY-NOTICES.txt')).Hash.ToLowerInvariant() -cne $noticeHash) {
+        throw 'The reviewed notices differ between the root package and release documents.'
+    }
     $reader = [IO.StreamReader]::new($entry.Open())
     try { $driver = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     if ($driver.driverVersion -cne $delivery.driverVersion -or $driver.driverId -ine $delivery.driverId -or
@@ -43,3 +50,4 @@ if ($LASTEXITCODE) { throw 'Could not stage the beta wrapper.' }
 Get-ChildItem -LiteralPath $output -File | Sort-Object Name | ForEach-Object {
     "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
 } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding utf8NoBOM
+
