@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" PrivateAssets="all" />
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.3.0" PrivateAssets="all" />
+    <PackageReference Include="FetchTVClient" Version="[1.1.0]" />
     <ProjectReference Include="../FetchTVCrestronDriver/FetchTVCrestronDriver.csproj" />
   </ItemGroup>
 </Project>

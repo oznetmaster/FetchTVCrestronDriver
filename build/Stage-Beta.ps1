@@ -45,9 +45,18 @@ foreach ($doc in $config.documents) { Copy-Item -LiteralPath (Join-Path $root $d
 $project = Join-Path $root $spec.project
 dotnet pack $project -c Release --no-build --output $output "-p:PackageVersion=$version" "-p:PackageDriverPkgPath=$($payload.FullName)" "-p:PackageDriverManifestPath=$deliveryFile"
 if ($LASTEXITCODE) { throw 'Could not stage the beta wrapper.' }
+$requirement = 'An active internet connection is required for playback control, navigation and feedback through the Fetch Mobi cloud service.'
+$notes = Get-Content -LiteralPath (Join-Path $output 'RELEASE-NOTES.md') -Raw
+$wrapper = [IO.Compression.ZipFile]::OpenRead((Join-Path $output "$($spec.id).$version.nupkg"))
+try {
+    $reader = [IO.StreamReader]::new($wrapper.GetEntry("$($spec.id).nuspec").Open())
+    try { [xml]$specification = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    if (!$notes.Contains($requirement) -or !([string]$specification.package.metadata.description).Contains($requirement)) {
+        throw 'Keep the Fetch Mobi internet requirement in the release notes and NuGet description.'
+    }
+} finally { $wrapper.Dispose() }
 & (Join-Path $PSScriptRoot 'Assert-BetaWrapper.ps1') -Directory $output -Version $version
 & (Join-Path $root 'tools/Assert-PublicDriverArtifacts.ps1') -Path @($output)
 Get-ChildItem -LiteralPath $output -File | Sort-Object Name | ForEach-Object {
     "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
 } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding utf8NoBOM
-

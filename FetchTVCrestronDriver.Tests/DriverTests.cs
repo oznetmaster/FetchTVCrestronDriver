@@ -1,158 +1,164 @@
-// Copyright (c) 2026 Neil Colvin.
-// Licensed under MIT with Commons Clause. See LICENSE in the repository root.
+// Copyright © 2026 Neil Colvin.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// The Commons Clause and system integration exception in LICENSE apply.
 
-using System.Reflection;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
+
 using Crestron.DeviceDrivers.SDK.EntityModel.Attributes;
+
 using FetchTVClient;
+
 using NUnit.Framework;
 
 namespace FetchTVCrestronDriver.Tests;
 
 [TestFixture]
 public class DriverTests
-{
-    [Test]
-    public void CommandsAreUnambiguous()
-    {
-        var ids = typeof(Receiver).GetMethods().Select(m => m.GetCustomAttribute<EntityCommandAttribute>()?.Id)
-            .OfType<string>().ToList();
-        Assert.That(ids, Is.Unique);
-        Assert.That(ids, Does.Not.Contain("menuButton:home"));
-        Assert.That(ids, Does.Not.Contain("mediaMenuButton:subtitle"));
-        Assert.That(ids, Is.SupersetOf(new[]{"devicePower:on","devicePower:off","mediaDevice:route",
-            "menuButton:up","menuButton:back","menuButton:info","menuButton:menu","mediaMenuButton:guide","numericKeypad:number",
-            "mediaChannel:set","mediaChannel:up","mediaChannel:down","mediaPlayback:play","mediaPlayback:pause",
-            "mediaPlayback:playPause","mediaPlayback:record","fetchText"}));
-    }
+	{
+	[Test]
+	public void CommandsAreUnambiguous ()
+		{
+		var ids = typeof (Receiver).GetMethods ().Select (m => m.GetCustomAttribute<EntityCommandAttribute> ()?.Id)
+			 .OfType<string> ().ToList ();
+		Assert.That (ids, Is.Unique);
+		Assert.That (ids, Does.Not.Contain ("menuButton:home"));
+		Assert.That (ids, Does.Not.Contain ("mediaMenuButton:subtitle"));
+		Assert.That (ids, Is.SupersetOf (["devicePower:on","devicePower:off","mediaDevice:route",
+				"menuButton:up","menuButton:back","menuButton:info","menuButton:menu","mediaMenuButton:guide","numericKeypad:number",
+				"mediaChannel:set","mediaChannel:up","mediaChannel:down","mediaPlayback:play","mediaPlayback:pause",
+				"mediaPlayback:playPause","mediaPlayback:record","fetchText"]));
+		}
 
-    [Test]
-    public void FeedbackIsPublished()
-    {
-        var ids = typeof(Receiver).GetProperties().Select(p => p.GetCustomAttribute<EntityPropertyAttribute>()?.Id)
-            .OfType<string>().ToList();
-        Assert.That(ids, Is.Unique);
-        Assert.That(ids, Is.SupersetOf(new[]{"mediaDevice:activeRoutes","mediaDevice:connectors","devicePower:state",
-            "mediaChannel:current","mediaChannel:name","onlineIndicator:isOnline","fetchTitle","fetchPlayback","mediaPlayback:status"}));
-    }
+	[Test]
+	public void FeedbackIsPublished ()
+		{
+		var ids = typeof (Receiver).GetProperties ().Select (p => p.GetCustomAttribute<EntityPropertyAttribute> ()?.Id)
+			 .OfType<string> ().ToList ();
+		Assert.That (ids, Is.Unique);
+		Assert.That (ids, Is.SupersetOf (["mediaDevice:activeRoutes","mediaDevice:connectors","devicePower:state",
+				"mediaChannel:current","mediaChannel:name","onlineIndicator:isOnline","fetchTitle","fetchPlayback","mediaPlayback:status"]));
+		}
 
-    [TestCase("LIVE", Receiver.PlaybackStatus.Other)]
-    [TestCase("PLAYING", Receiver.PlaybackStatus.Play)]
-    [TestCase("PAUSED", Receiver.PlaybackStatus.Pause)]
-    [TestCase("IDLE", Receiver.PlaybackStatus.Stop)]
-    [TestCase("UNREPORTED", null)]
-    public void LiveTvIsDistinctFromPausablePlayback(string state, Receiver.PlaybackStatus? expected) =>
-        Assert.That(Receiver.PlaybackStatusFrom(state), Is.EqualTo(expected));
+	[TestCase ("LIVE", Receiver.PlaybackStatus.Other)]
+	[TestCase ("PLAYING", Receiver.PlaybackStatus.Play)]
+	[TestCase ("PAUSED", Receiver.PlaybackStatus.Pause)]
+	[TestCase ("IDLE", Receiver.PlaybackStatus.Stop)]
+	[TestCase ("UNREPORTED", null)]
+	public void LiveTvIsDistinctFromPausablePlayback (string state, Receiver.PlaybackStatus? expected) =>
+		 Assert.That (Receiver.PlaybackStatusFrom (state), Is.EqualTo (expected));
 
-    [TestCase(18, 0, 0, false)]
-    [TestCase(18, 23, 23, false)]
-    [TestCase(18, 18, 0, true)]
-    [TestCase(18, 23, 18, true)]
-    public void LivePauseUsesTheFetchSourceRoute(int source, int video, int audio, bool routed)
-    {
-        string zones = $$"""
+	[TestCase (18, 0, 0, false)]
+	[TestCase (18, 23, 23, false)]
+	[TestCase (18, 18, 0, true)]
+	[TestCase (18, 23, 18, true)]
+	public void LivePauseUsesTheFetchSourceRoute (int source, int video, int audio, bool routed)
+		{
+		string zones = $$"""
             [{"CurrentVideoSourceId":23,"CurrentAudioSourceId":23},
              {"CurrentVideoSourceId":{{video}},"CurrentAudioSourceId":{{audio}}}]
             """;
-        Assert.That(FetchPauseRouteGuard.IsFetchRouted(source, zones), Is.EqualTo(routed));
-    }
+		Assert.That (FetchPauseRouteGuard.IsFetchRouted (source, zones), Is.EqualTo (routed));
+		}
 
-    [TestCase("[{\"CurrentVideoSourceId\":\"18\"}]", true)]
-    [TestCase("[null,{\"CurrentVideoSourceId\":null,\"CurrentAudioSourceId\":18}]", true)]
-    [TestCase("[{}, {\"CurrentVideoSourceId\":null}]", false)]
-    public void LivePauseAllowsOptionalAndQuotedRouteIds(string zones, bool routed) =>
-        Assert.That(FetchPauseRouteGuard.IsFetchRouted(18, zones), Is.EqualTo(routed));
+	[TestCase ("[{\"CurrentVideoSourceId\":\"18\"}]", true)]
+	[TestCase ("[null,{\"CurrentVideoSourceId\":null,\"CurrentAudioSourceId\":18}]", true)]
+	[TestCase ("[{}, {\"CurrentVideoSourceId\":null}]", false)]
+	public void LivePauseAllowsOptionalAndQuotedRouteIds (string zones, bool routed) =>
+		 Assert.That (FetchPauseRouteGuard.IsFetchRouted (18, zones), Is.EqualTo (routed));
 
-    [TestCase("[]")]
-    [TestCase("null")]
-    public void LivePauseRejectsAnEmptyRouteResponse(string zones) =>
-        Assert.Throws<InvalidDataException>(() => FetchPauseRouteGuard.IsFetchRouted(18, zones));
+	[TestCase ("[]")]
+	[TestCase ("null")]
+	public void LivePauseRejectsAnEmptyRouteResponse (string zones) =>
+		 Assert.Throws<InvalidDataException> (() => FetchPauseRouteGuard.IsFetchRouted (18, zones));
 
-    [Test]
-    public void WakeUsesSelectionEdgesAndIgnoresTheAlreadySelectedSourceOnStartup()
-    {
-        var selection = new FetchWakeSelection();
-        Assert.That(new[] { true, true, false, true, true, false, true }.Select(selection.Observe).ToArray(),
-            Is.EqualTo(new[] { false, false, false, true, false, false, true }));
-    }
+	[Test]
+	public void WakeUsesSelectionEdgesAndIgnoresTheAlreadySelectedSourceOnStartup ()
+		{
+		var selection = new FetchWakeSelection ();
+		Assert.That (new[] { true, true, false, true, true, false, true }.Select (selection.Observe).ToArray (),
+			 Is.EqualTo ([false, false, false, true, false, false, true]));
+		}
 
-    [TestCase("[{\"CurrentVideoSourceId\":21,\"CurrentAudioSourceId\":18}]", false)]
-    [TestCase("[{\"CurrentVideoSourceId\":\"18\",\"CurrentAudioSourceId\":21}]", true)]
-    [TestCase("[null,{\"CurrentVideoSourceId\":0}]", false)]
-    public void FetchWakeRequiresTheConfiguredVideoSource(string zones, bool selected)
-        => Assert.That(FetchPauseRouteGuard.IsFetchVideoSelected(18, zones), Is.EqualTo(selected));
+	[TestCase ("[{\"CurrentVideoSourceId\":21,\"CurrentAudioSourceId\":18}]", false)]
+	[TestCase ("[{\"CurrentVideoSourceId\":\"18\",\"CurrentAudioSourceId\":21}]", true)]
+	[TestCase ("[null,{\"CurrentVideoSourceId\":0}]", false)]
+	public void FetchWakeRequiresTheConfiguredVideoSource (string zones, bool selected)
+		 => Assert.That (FetchPauseRouteGuard.IsFetchVideoSelected (18, zones), Is.EqualTo (selected));
 
-    [Test]
-    public void UsesPinnedClientVersion()
-    {
-        var version = typeof(FetchRemote).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!;
-        Assert.That(version.InformationalVersion.Split('+')[0], Is.EqualTo("1.0.2"));
-    }
+	[Test]
+	public void UsesPinnedClientVersion ()
+		{
+		AssemblyInformationalVersionAttribute version = typeof (FetchRemote).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute> ()!;
+		Assert.That (version.InformationalVersion.Split ('+')[0], Is.EqualTo ("1.1.0"));
+		}
 
-    [TestCase(12, null, true)]
-    [TestCase(35, null, false)]
-    [TestCase(180, 5, true)]
-    [TestCase(180, 25, false)]
-    public void TemporaryCloudLossUsesBoundedGraceAndFreshLanEvidence(int outage, int? evidenceAge, bool expected)
-        => Assert.That(FetchLanPresence.KeepOnline(TimeSpan.FromSeconds(outage),
-            evidenceAge.HasValue ? TimeSpan.FromSeconds(evidenceAge.Value) : null), Is.EqualTo(expected));
+	[TestCase (12, null, true)]
+	[TestCase (35, null, false)]
+	[TestCase (180, 5, true)]
+	[TestCase (180, 25, false)]
+	public void TemporaryCloudLossUsesBoundedGraceAndFreshLanEvidence (int outage, int? evidenceAge, bool expected)
+		 => Assert.That (FetchLanPresence.KeepOnline (TimeSpan.FromSeconds (outage),
+			  evidenceAge.HasValue ? TimeSpan.FromSeconds (evidenceAge.Value) : null), Is.EqualTo (expected));
 
+	[TestCase ("Fetch Technologies Co., Ltd", "Fetch DLNA1.5 DMS", "uuid:mighty", "uuid:mighty")]
+	[TestCase ("Hybroad", "H626T", "uuid:mini", "uuid:mini")]
+	[TestCase ("Hybroad", "Other", "uuid:other", null)]
+	[TestCase ("Hybroad", "M681T", "", null)]
+	public void LanPresenceRequiresARecognisedDeviceAndIdentifier (string manufacturer, string model, string id, string? expected)
+		{
+		string xml = $"<root xmlns='urn:schemas-upnp-org:device-1-0'><device><manufacturer>{manufacturer}</manufacturer>" +
+			 $"<modelName>{model}</modelName><UDN>{id}</UDN></device></root>";
+		Assert.That (FetchLanPresence.ReadIdentity (xml), Is.EqualTo (expected));
+		}
 
-    [TestCase("Fetch Technologies Co., Ltd", "Fetch DLNA1.5 DMS", "uuid:mighty", "uuid:mighty")]
-    [TestCase("Hybroad", "H626T", "uuid:mini", "uuid:mini")]
-    [TestCase("Hybroad", "Other", "uuid:other", null)]
-    [TestCase("Hybroad", "M681T", "", null)]
-    public void LanPresenceRequiresARecognisedDeviceAndIdentifier(string manufacturer, string model, string id, string? expected)
-    {
-        string xml = $"<root xmlns='urn:schemas-upnp-org:device-1-0'><device><manufacturer>{manufacturer}</manufacturer>" +
-            $"<modelName>{model}</modelName><UDN>{id}</UDN></device></root>";
-        Assert.That(FetchLanPresence.ReadIdentity(xml), Is.EqualTo(expected));
-    }
-
-    [Test]
-    public async Task LanPresenceDecodesTheFetchXmlWithAQuotedUtf8Header()
-    {
-        const string xml = """
+	[Test]
+	public async Task LanPresenceDecodesTheFetchXmlWithAQuotedUtf8Header ()
+		{
+		const string XML = """
             <?xml version="1.0" encoding="utf-8"?>
             <root xmlns="urn:schemas-upnp-org:device-1-0"><device>
             <manufacturer>Fetch Technologies Co., Ltd</manufacturer>
             <modelName>Fetch DLNA1.5 DMS</modelName><UDN>uuid:mighty</UDN>
             </device></root>
             """;
-        using var content = new ByteArrayContent(Encoding.UTF8.GetBytes(xml));
-        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/xml") { CharSet = "\"utf-8\"" };
-        Assert.That(await FetchLanPresence.ReadIdentityAsync(content), Is.EqualTo("uuid:mighty"));
-    }
+		using var content = new ByteArrayContent (Encoding.UTF8.GetBytes (XML));
+		content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue ("text/xml") { CharSet = "\"utf-8\"" };
+		Assert.That (await FetchLanPresence.ReadIdentityAsync (content), Is.EqualTo ("uuid:mighty"));
+		}
 
-    [Test]
-    public void CredentialsMaskedAndNoDefaults()
-    {
-        var dll = typeof(Receiver).Assembly;
-        using var file = dll.GetManifestResourceStream(dll.GetManifestResourceNames().Single(n => n.EndsWith("Driver.json", StringComparison.Ordinal)))!;
-        var manifest = JsonSerializer.Deserialize<DriverManifest>(file)!;
-        Assert.That(manifest.GeneralInformation.DeviceType, Is.EqualTo("Cable Box"));
-        foreach (var id in new[]{"ActivationCode","Pin"})
-        {
-            var entry = manifest.ConfigurationSteps.Items.Single(item => item.Id == id);
-            Assert.That(entry.Masked, Is.True);
-            Assert.That(entry.DefaultValue, Is.Null);
-        }
-    }
+	[Test]
+	public void CredentialsMaskedAndNoDefaults ()
+		{
+		Assembly dll = typeof (Receiver).Assembly;
+		using Stream file = dll.GetManifestResourceStream (dll.GetManifestResourceNames ().Single (n => n.EndsWith ("Driver.json", StringComparison.Ordinal)))!;
+		DriverManifest manifest = JsonSerializer.Deserialize<DriverManifest> (file)!;
+		Assert.That (manifest.GeneralInformation.DeviceType, Is.EqualTo ("Cable Box"));
+		foreach (var id in new[] { "ActivationCode", "Pin" })
+			{
+			DriverConfigurationItem entry = manifest.ConfigurationSteps.Items.Single (item => item.Id == id);
+			Assert.That (entry.Masked, Is.True);
+			Assert.That (entry.DefaultValue, Is.Null);
+			}
+		}
 
-    [TestCase("21","21")]
-    [TestCase("lounge","21")]
-    [TestCase("Mini",null)]
-    [TestCase("Bad",null)]
-    public void DoesNotSelectAmbiguousNames(string input, string? expected)
-    {
-        Terminal[] boxes = [new("21","Lounge"), new("22","Mini"), new("23","Mini")];
-        Assert.That(Receiver.Resolve(boxes,input)?.Id, Is.EqualTo(expected));
-    }
+	[TestCase ("21", "21")]
+	[TestCase ("lounge", "21")]
+	[TestCase ("Mini", null)]
+	[TestCase ("Bad", null)]
+	public void DoesNotSelectAmbiguousNames (string input, string? expected)
+		{
+		Terminal[] boxes = [new ("21", "Lounge"), new ("22", "Mini"), new ("23", "Mini")];
+		Assert.That (Receiver.Resolve (boxes, input)?.Id, Is.EqualTo (expected));
+		}
 
-    private sealed record DriverManifest(DriverInformation GeneralInformation, DriverConfiguration ConfigurationSteps);
-    private sealed record DriverInformation(string DeviceType);
-    private sealed record DriverConfiguration(DriverConfigurationItem[] Items);
-    private sealed record DriverConfigurationItem(string Id, bool Masked, object? DefaultValue);
-}
+	private sealed record DriverManifest (DriverInformation GeneralInformation, DriverConfiguration ConfigurationSteps);
+
+	private sealed record DriverInformation (string DeviceType);
+
+	private sealed record DriverConfiguration (DriverConfigurationItem[] Items);
+
+	private sealed record DriverConfigurationItem (string Id, bool Masked, object? DefaultValue);
+	}

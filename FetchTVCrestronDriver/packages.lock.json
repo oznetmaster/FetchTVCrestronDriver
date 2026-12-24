@@ -20,9 +20,9 @@
       },
       "FetchTVClient": {
         "type": "Direct",
-        "requested": "[1.0.2, 1.0.2]",
-        "resolved": "1.0.2",
-        "contentHash": "7cduo+rV6Ghr69Lx4+bTu1CiOKJgbzpmRDV/duWLFqZcLUMJ9GCuMs/bfThUYTBa4NO+lpEKLYYKpq5dzCa76Q==",
+        "requested": "[1.1.0, 1.1.0]",
+        "resolved": "1.1.0",
+        "contentHash": "iHp+La8SHMGQ4qIXQLNJy9hxEjUZeDJslbEMeokbCQWDUbi021qrbQ+6BiYx9gSH0azxIwKzz8jedGmcvXHosA==",
         "dependencies": {
           "System.Text.Json": "10.0.16"
         }
@@ -171,6 +171,12 @@
         "type": "Transitive",
         "resolved": "4.6.2",
         "contentHash": "yQgmjfFximrNm9LIV3mL6T5MzjeC+epeE5rl4hXxAlYmxby7RM1dPSkIKXk9HNkl6G54h2JHOmLD46+Pey+IRg=="
+      },
+      "homeplaybackprotection": {
+        "type": "Project"
+      },
+      "homequeuedetection": {
+        "type": "Project"
       }
     }
   }

@@ -2,6 +2,15 @@
   "version": 1,
   "dependencies": {
     ".NETFramework,Version=v4.7.2": {
+      "FetchTVClient": {
+        "type": "Direct",
+        "requested": "[1.1.0, 1.1.0]",
+        "resolved": "1.1.0",
+        "contentHash": "iHp+La8SHMGQ4qIXQLNJy9hxEjUZeDJslbEMeokbCQWDUbi021qrbQ+6BiYx9gSH0azxIwKzz8jedGmcvXHosA==",
+        "dependencies": {
+          "System.Text.Json": "10.0.16"
+        }
+      },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
         "requested": "[18.9.0, )",
@@ -57,14 +66,6 @@
         "type": "Transitive",
         "resolved": "2.22.40",
         "contentHash": "nE4e1j1GbCC3rYbuR4YyyyfwnK5oT9Xy776/wnyzTKEcxseMwt1uKHH/w1AusKofGm9Fv0lFzbamFlAzcHryZA=="
-      },
-      "FetchTVClient": {
-        "type": "Transitive",
-        "resolved": "1.0.2",
-        "contentHash": "7cduo+rV6Ghr69Lx4+bTu1CiOKJgbzpmRDV/duWLFqZcLUMJ9GCuMs/bfThUYTBa4NO+lpEKLYYKpq5dzCa76Q==",
-        "dependencies": {
-          "System.Text.Json": "10.0.16"
-        }
       },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
@@ -281,11 +282,19 @@
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "Crestron.DeviceDrivers.DevKit": "[30.0.9, )",
-          "FetchTVClient": "[1.0.2, 1.0.2]",
+          "FetchTVClient": "[1.1.0, 1.1.0]",
+          "HomePlaybackProtection": "[0.1.0, )",
+          "HomeQueueDetection": "[0.1.0, )",
           "Microsoft.Bcl.Memory": "[10.0.12, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
           "System.Formats.Asn1": "[10.0.10, )"
         }
+      },
+      "homeplaybackprotection": {
+        "type": "Project"
+      },
+      "homequeuedetection": {
+        "type": "Project"
       }
     }
   }

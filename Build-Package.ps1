@@ -17,7 +17,11 @@ $stage=Join-Path $PSScriptRoot "artifacts/$($info.DriverVersion)"
 if (Test-Path -LiteralPath $stage) { throw 'Use a new driver version or preserve the previous package before rebuilding.' }
 $bin=Join-Path $stage "build-$([Guid]::NewGuid().ToString('N'))"
 [string[]]$extra=if ($Restore) {@()} else {@('--no-restore')}
-dotnet build "$project/$name.csproj" -c Release --output $bin @extra
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    if ((dotnet --version) -notmatch '^10\.') { throw 'Build Fetch with the .NET 10 SDK selected by global.json.' }
+    dotnet build "$project/$name.csproj" -c Release --output $bin @extra
+} finally { Pop-Location }
 if($LASTEXITCODE){throw 'Driver build failed'}
 $driverAssembly=Join-Path $bin "$name.dll"
 $payload=Join-Path $stage "patched/$name.dll"

@@ -1,7 +1,11 @@
-# Fetch TV Driver V2 0.1.0-beta.4
+# Fetch TV V2 0.2.0-beta.1
 
-Driver build 0.1.001.0036 targets Crestron Home Early Access 4.013.0179 or later and uses FetchTVClient 1.0.2.
+Fetch TV V2 0.2.0-beta.1 contains Crestron driver build `0.1.001.0055`. Requires Crestron Home 4.013.0179 Early Access or later with Crestron Drivers SDK 30 support.
 
-This release adds assembly copyright metadata and the reviewed driver and third-party license notices inside the standalone driver package. The DevTools dependency-notice workflow verifies the exact merged DLLs and generated notice bytes. The NuGet wrapper contains the same notice text and package.
+An active internet connection is required for playback control, navigation and feedback through the Fetch Mobi cloud service.
 
-The protocol and control behavior is inherited from beta.3. The new release was validated offline and has no exact-package live test.
+- Adds optional resume on source selection and an availability hold to keep Home routing steady during brief connection interruptions.
+- Tracks command readiness, debounces feedback and retries transient connection failures.
+- Uses FetchTVClient 1.1.0 and pins the common Home media source.
+
+Earlier lab build .0054 was used for Mini playback and outage recovery. This package was rebuilt and checked offline.

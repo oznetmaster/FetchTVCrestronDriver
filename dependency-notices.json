@@ -20,19 +20,19 @@
       "id": "fetchtvclient-license",
       "path": "licenses/FetchTVClient/LICENSE",
       "sha256": "28c5f825aa194fdac2d74cf839909ad48068555f1439d182f5cd9359df024ff2",
-      "source": "https://www.nuget.org/packages/FetchTVClient/1.0.2"
+      "source": "https://www.nuget.org/packages/FetchTVClient/1.1.0"
     },
     {
       "id": "fetchtvclient-attributions.md",
       "path": "licenses/FetchTVClient/ATTRIBUTIONS.md",
       "sha256": "f34059ed208a63fe2b4664cd8336b5c366b1925d6ca1de8831091e91002a162b",
-      "source": "https://www.nuget.org/packages/FetchTVClient/1.0.2"
+      "source": "https://www.nuget.org/packages/FetchTVClient/1.1.0"
     },
     {
       "id": "fetchtvclient-third-party-notices.txt",
       "path": "licenses/FetchTVClient/THIRD-PARTY-NOTICES.txt",
       "sha256": "a0c79c71c7b79656e623a977c38336c76a507d01699e899bce82c02d07ef211b",
-      "source": "https://www.nuget.org/packages/FetchTVClient/1.0.2"
+      "source": "https://www.nuget.org/packages/FetchTVClient/1.1.0"
     },
     {
       "id": "upstream-70751fcf866e-license",
@@ -123,9 +123,26 @@
       "path": "lib/Renci.SshNet/LICENSE-Renci.SshNet.txt",
       "sha256": "a923a70b2b9584b9841307fd1cd7642555f00c7045f5eaa225d4a5dc19ec846e",
       "source": "https://github.com/sshnet/SSH.NET/blob/2025.1.0/LICENSE"
+    },
+    {
+      "id": "fetchtvclient-microsoft-runtime-license-txt",
+      "path": "licenses/FetchTVClient/licenses/Microsoft-Runtime-LICENSE.txt",
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+      "source": "https://www.nuget.org/packages/FetchTVClient/1.1.0"
     }
   ],
   "components": [
+    {
+      "assembly": "HomeQueueDetection.dll",
+      "sha256": "f1a184381537c2d34115c1878723494d480b0e213731b47fec4d2f853dd35eab",
+      "packageId": "HomeQueueDetection",
+      "packageVersion": "0.1.0 (shared source)",
+      "license": "MIT with Commons Clause and system integration exception",
+      "copyright": "Copyright (c) 2026 Neil Colvin",
+      "noticeIds": [
+        "driver-license"
+      ]
+    },
     {
       "assembly": "BouncyCastle.Cryptography.dll",
       "sha256": "4f96977e9c67334742c683410b3a361258219f0d3084a5e0bc10fba96cf23a0d",
@@ -290,15 +307,16 @@
     },
     {
       "assembly": "FetchTVClient.dll",
-      "sha256": "6ee8664489dbe57cf7c26a6085bc23b58b17e076709ba3161920a485779eb110",
+      "sha256": "7c954baf42dac399edd8bc148df85f005c8eaa6df0d0da1896da856f42df77ac",
       "packageId": "FetchTVClient",
-      "packageVersion": "1.0.2",
+      "packageVersion": "1.1.0",
       "license": "MIT",
       "copyright": "Copyright © 2026 Neil Colvin",
       "noticeIds": [
         "fetchtvclient-license",
         "fetchtvclient-attributions.md",
-        "fetchtvclient-third-party-notices.txt"
+        "fetchtvclient-third-party-notices.txt",
+        "fetchtvclient-microsoft-runtime-license-txt"
       ]
     },
     {
@@ -322,6 +340,17 @@
       "copyright": "SSH.NET contributors; see included license",
       "noticeIds": [
         "ssh-net"
+      ]
+    },
+    {
+      "assembly": "HomePlaybackProtection.dll",
+      "sha256": "7ec74cfc4c57402a2e8780cc9a3df01142962a5ebd83615e58d395fab58de503",
+      "packageId": "HomePlaybackProtection",
+      "packageVersion": "0.1.0 (shared source)",
+      "license": "MIT with Commons Clause and system integration exception",
+      "copyright": "Copyright (c) 2026 Neil Colvin",
+      "noticeIds": [
+        "driver-license"
       ]
     }
   ]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.1
+
+- Adds optional resume on source selection and an availability hold to keep Home routing steady during brief connection interruptions.
+- Tracks command readiness, debounces feedback and retries transient connection failures.
+- Uses FetchTVClient 1.1.0 and pins the common Home media source.
+
 ## 0.1.0-beta.4
 
 - Include reviewed dependency notices in the standalone .pkg and verify both driver and wrapper notice content.
@@ -23,4 +29,3 @@
 - First public Early Access beta for Fetch Mighty and Mini.
 - Keep a receiver online during a Fetch Mobi outage while fresh LAN service or ping feedback is available.
 - Retry a missing playback-state reply once before deciding whether to send Pause.
-

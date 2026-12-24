@@ -7,6 +7,7 @@
     <PackageId>CrestronHomeDriver.Fetch.MightyMini</PackageId>
     <PackageType>CrestronHomeDriver</PackageType>
     <Description>Native Entity V2 Cable Box driver for Fetch Mighty and Mini on Crestron Home Early Access.</Description>
+    <PackageDescription>Native Entity V2 Cable Box driver for Fetch Mighty and Mini on Crestron Home Early Access. An active internet connection is required for playback control, navigation and feedback through the Fetch Mobi cloud service. Local reachability helps keep the source available in Home during an outage. Local playback may continue.</PackageDescription>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageProjectUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</PackageProjectUrl>
     <RepositoryUrl>https://github.com/oznetmaster/FetchTVCrestronDriver</RepositoryUrl>
@@ -30,12 +31,18 @@
     <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="System.Formats.Asn1" Version="10.0.10" />
-    <PackageReference Include="FetchTVClient" Version="[1.0.2]" GeneratePathProperty="true" />
+    <PackageReference Include="FetchTVClient" Version="[1.1.0]" GeneratePathProperty="true" />
     <EmbeddedResource Include="FetchTVCrestronDriver.json" />
     <InternalsVisibleTo Include="FetchTVCrestronDriver.Tests" />
     <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute">
       <_Parameter1>6a21a62f-afa2-45e8-bc22-868c71a561ae</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
+  <ItemGroup>
+    <!-- The shared library supplies the net472 init marker to both driver and tests. -->
+    <Compile Remove="IsExternalInit.cs" />
+    <Compile Include="../shared/CrestronHomeMediaCommon/HomeMediaAvailability/MediaAvailability.cs" Link="Shared/MediaAvailability.cs" />
+    <ProjectReference Include="../shared/CrestronHomeMediaCommon/HomeQueueDetection/HomeQueueDetection.csproj" />
+    <ProjectReference Include="../shared/CrestronHomeMediaCommon/HomePlaybackProtection/HomePlaybackProtection.csproj" />
+  </ItemGroup>
 </Project>
-
