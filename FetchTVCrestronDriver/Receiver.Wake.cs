@@ -41,7 +41,7 @@ public sealed partial class Receiver
 	private async Task<bool> ChangeForSelectionAsync (bool play, Func<bool> commit, CancellationToken token)
 		{
 		bool sent = false;
-		await QueueAsync (async (remote, ct) =>
+		await QueueAsync (play ? "SelectionPlay" : "SelectionPause", async (remote, ct) =>
 		{
 			using var operation = CancellationTokenSource.CreateLinkedTokenSource (token, ct);
 			BoxState? fresh = await remote.RefreshAsync (operation.Token).ConfigureAwait (false);
@@ -76,7 +76,8 @@ public sealed partial class Receiver
 	private void StartRoomObservation (Session session)
 		{
 		StopRoomObservation ();
-		if (_routeGuard?.Settings is not { SourceId: int source } settings)
+		var guard = _routeGuard;
+		if (guard?.Settings is not { SourceId: int source } settings)
 			{
 			return;
 			}
@@ -84,7 +85,7 @@ public sealed partial class Receiver
 		_observation = CancellationTokenSource.CreateLinkedTokenSource (session._stop.Token);
 		CancellationToken token = _observation.Token;
 		SetQueueStatus ("Armed - monitoring room");
-		_ = Task.Run (() => ObserveRoomAsync (session, settings, source, token));
+		_ = Task.Run (() => ObserveRoomAsync (session, guard, source, token));
 		}
 
 	// Called on the receiver loop. The Mini's state notifications wake a parked reader.
@@ -97,13 +98,17 @@ public sealed partial class Receiver
 		Parked, Connect, Read, Wait, Backoff
 		}
 
-	private RouteStep NextRouteStep () => RouteDelay () == Timeout.Infinite ? RouteStep.Parked : RouteStep.Connect;
+	private bool NeedsRoutes () => RouteDelay () != Timeout.Infinite ||
+		(_state.Online && _state.Standby != true && _state.Playback == "LIVE");
+
+	private RouteStep NextRouteStep () => NeedsRoutes () ? RouteStep.Connect : RouteStep.Parked;
 
 	private bool Observing (Session session, FetchPauseRouteSettings settings, CancellationToken token) =>
 		!token.IsCancellationRequested && !Disposed && _current == session && ReferenceEquals (_routeGuard?.Settings, settings);
 
-	private async Task ObserveRoomAsync (Session session, FetchPauseRouteSettings settings, int source, CancellationToken token)
+	private async Task ObserveRoomAsync (Session session, FetchPauseRouteGuard guard, int source, CancellationToken token)
 		{
+		var settings = guard.Settings;
 		var selection = new FetchWakeSelection ();
 		FetchHomeRoutes? routes = null;
 		RouteStep step;
@@ -118,11 +123,17 @@ public sealed partial class Receiver
 					switch (step)
 						{
 						case RouteStep.Parked:
-							routes?.Dispose ();
-							routes = null;
+							// LIVE needs an open reader for a Pause event, but no periodic reads.
+							if (routes != null && !await _loop.ReadAsync (NeedsRoutes).ConfigureAwait (false))
+								{
+								guard.Detach (routes);
+								routes.Dispose ();
+								routes = null;
+								}
+
 							selection = new FetchWakeSelection ();
 							await session._routeChanged.WaitAsync (token).ConfigureAwait (false);
-							step = await _loop.ReadAsync (NextRouteStep).ConfigureAwait (false);
+							step = routes == null ? await _loop.ReadAsync (NextRouteStep).ConfigureAwait (false) : RouteStep.Read;
 							break;
 						case RouteStep.Connect:
 							routes = new FetchHomeRoutes (settings);
@@ -132,6 +143,21 @@ public sealed partial class Receiver
 								await routes.ConnectAsync (opening.Token).ConfigureAwait (false);
 								}
 
+							await _loop.ReadAsync (() =>
+								{
+								if (Observing (session, settings, token))
+									{
+									guard.Attach (routes, token, () => _loop.Post (() =>
+										{
+										if (Observing (session, settings, token))
+											{
+											StartRoomObservation (session);
+											}
+										}));
+									}
+
+								return true;
+								}).ConfigureAwait (false);
 							step = RouteStep.Read;
 							break;
 						case RouteStep.Read:
@@ -166,6 +192,7 @@ public sealed partial class Receiver
 							step = RouteStep.Read;
 							break;
 						case RouteStep.Backoff:
+							guard.Detach (routes);
 							routes?.Dispose ();
 							routes = null;
 							await Task.Delay (TimeSpan.FromSeconds (8), token).ConfigureAwait (false);
@@ -199,6 +226,7 @@ public sealed partial class Receiver
 			}
 		finally
 			{
+			guard.Detach (routes);
 			routes?.Dispose ();
 			}
 		}
@@ -250,7 +278,7 @@ public sealed partial class Receiver
 		}
 
 	private Task PauseUnselectedAsync (Session session, FetchPauseRouteSettings settings, FetchHomeRoutes routes,
-		long revision, CancellationToken token) => QueueAsync (async (remote, ct) =>
+		long revision, CancellationToken token) => QueueAsync ("UnselectedPause", async (remote, ct) =>
 	{
 		using var confirm = CancellationTokenSource.CreateLinkedTokenSource (ct, token);
 		confirm.CancelAfter (TimeSpan.FromSeconds (3));
@@ -321,7 +349,7 @@ public sealed partial class Receiver
 	});
 
 	private Task WakeSelectedAsync (Session session, FetchPauseRouteSettings settings, FetchHomeRoutes routes,
-		int source, CancellationToken token) => QueueAsync (async (remote, ct) =>
+		int source, CancellationToken token) => QueueAsync ("SelectionWake", async (remote, ct) =>
 	{
 		if (token.IsCancellationRequested || (await remote.RefreshAsync (ct).ConfigureAwait (false))?.Standby != true)
 			{

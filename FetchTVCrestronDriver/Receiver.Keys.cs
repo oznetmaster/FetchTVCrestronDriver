@@ -20,7 +20,7 @@ public sealed partial class Receiver
 				_resume.Cancel ();
 				}
 
-			Queue ((r, ct) => r.PressAsync (key, ct));
+			Queue (key.ToString (), (r, ct) => r.PressAsync (key, ct));
 			}
 		}
 
@@ -28,9 +28,22 @@ public sealed partial class Receiver
 		{
 		if (action is CommandFunction.High or CommandFunction.Pulse)
 			{
-			Queue (async (remote, token) =>
+			var guard = _routeGuard;
+			var snapshot = paused ? guard?.CapturePause () : null;
+			_ = QueueAsync (paused ? "Pause" : "Play", async (remote, token, entry) =>
 				{
-					FetchPauseRouteGuard? guard = _routeGuard;
+					async Task<bool> CheckRouteAsync (CancellationToken ct)
+						{
+						bool allowed = snapshot != null && ReferenceEquals (guard, _routeGuard) &&
+							await snapshot (ct).ConfigureAwait (false);
+						if (!allowed)
+							{
+							_loop.Post (entry.RouteDenied);
+							}
+
+						return allowed;
+						}
+
 					long ticket = 0;
 					if (paused)
 						{
@@ -44,7 +57,7 @@ public sealed partial class Receiver
 					bool completed = false;
 					try
 						{
-						await remote.SetPlaybackPausedAsync (paused, guard == null ? null : guard.AllowLivePauseAsync, token).ConfigureAwait (false);
+						await remote.SetPlaybackPausedAsync (paused, guard == null && _routeGuard == null ? null : CheckRouteAsync, token).ConfigureAwait (false);
 						completed = true;
 						}
 					finally
@@ -131,19 +144,19 @@ public sealed partial class Receiver
 
 		if (action != CommandFunction.Low)
 			{
-			Queue ((r, t) => r.DigitsAsync (value.ToString (System.Globalization.CultureInfo.InvariantCulture), t));
+			Queue ("Digit", (r, t) => r.DigitsAsync (value.ToString (System.Globalization.CultureInfo.InvariantCulture), t));
 			}
 		}
 
 	[EntityCommand (Id = "mediaChannel:set")]
-	public void SetChannel ([EntityParameter] string value) => Queue ((r, t) => r.TuneAsync (value, t));
+	public void SetChannel ([EntityParameter] string value) => Queue ("Tune", (r, t) => r.TuneAsync (value, t));
 
 	[EntityCommand (Id = "mediaChannel:up")]
 	public void ChannelUp ([EntityParameter] CommandFunction action)
 		{
 		if (action != CommandFunction.Low)
 			{
-			Queue ((r, t) => r.StepAsync (true, t));
+			Queue ("ChannelUp", (r, t) => r.StepAsync (true, t));
 			}
 		}
 
@@ -152,15 +165,15 @@ public sealed partial class Receiver
 		{
 		if (action != CommandFunction.Low)
 			{
-			Queue ((r, t) => r.StepAsync (false, t));
+			Queue ("ChannelDown", (r, t) => r.StepAsync (false, t));
 			}
 		}
 
 	[EntityCommand (Id = "devicePower:on")]
-	public void PowerOn () => Queue ((r, t) => r.PowerAsync (true, t));
+	public void PowerOn () => Queue ("PowerOn", (r, t) => r.PowerAsync (true, t));
 
 	[EntityCommand (Id = "devicePower:off")]
-	public void PowerOff () => Queue ((r, t) => r.PowerAsync (false, t));
+	public void PowerOff () => Queue ("PowerOff", (r, t) => r.PowerAsync (false, t));
 
 	[EntityCommand (Id = "fetchText", FriendlyName = "Fetch Text")]
 	[EntityCommandMetadata (Programmable = true)]

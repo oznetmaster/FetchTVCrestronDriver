@@ -10,18 +10,25 @@ internal sealed class ControlLink (DateTime started)
 	{
 	internal enum Step
 		{
-		Wait, Probe, Reconnect
+		Wait, Probe, FirstProbe, LanProbe, Suspend, Reconnect
 		}
 
+	internal const int FIRST_PROBE_SECONDS = 4;
 	internal const int FIRST_REPORT_SECONDS = 12;
 	internal const int PROBE_SECONDS = 18;
 	internal const int STALE_SECONDS = 28;
+	// Two observed gaps were about a minute. Allow the regular client status request to run.
+	internal const int RECOVERY_SECONDS = 65;
+	internal const int STABLE_SECONDS = 45;
+	private readonly TaskCompletionSource<bool> _lanReturn = new (TaskCreationOptions.RunContinuationsAsynchronously);
 	private DateTime _lastReport;
-	private DateTime _firstReport;
+	private DateTime _steadySince;
+	private TaskCompletionSource<bool>? _recovery;
+	private DateTime _firstWaitUntil;
 
 	internal enum Phase
 		{
-		AwaitingReport, Reporting, Probing, Closed
+		AwaitingReport, Reporting, Probing, FirstWait, Recovering, Closed
 		}
 
 	internal Phase State
@@ -30,40 +37,105 @@ internal sealed class ControlLink (DateTime started)
 		private set;
 		} = Phase.AwaitingReport;
 
-	internal bool BootProbe { get; set; }
+	internal bool ProbeFirstReport
+		{
+		get; set;
+		}
+
+	// Snapshot the wake task on the receiver loop. A retired socket can never
+	// wake its replacement or keep a completed signal in the watchdog wait.
+	internal Task? LanWake => State == Phase.AwaitingReport ? _lanReturn.Task : null;
+
+	internal void LanReturned ()
+		{
+		if (State == Phase.AwaitingReport)
+			{
+			_ = _lanReturn.TrySetResult (true);
+			}
+		else if (State == Phase.FirstWait)
+			{
+			// A verified return already requests an immediate login.
+			_ = _recovery?.TrySetResult (true);
+			}
+		}
+
+	// Reuse only the retry delay. Keep the original probe budget and never
+	// treat a live account socket or another sender as receiver feedback.
+	internal bool ListenForFirst (DateTime now, int seconds)
+		{
+		if (Reported || State is not (Phase.AwaitingReport or Phase.Probing) ||
+				seconds <= 0 || now < started.AddSeconds (FIRST_REPORT_SECONDS))
+			return false;
+
+		State = Phase.FirstWait;
+		_firstWaitUntil = now.AddSeconds (seconds);
+		_recovery = new (TaskCreationOptions.RunContinuationsAsynchronously);
+		return true;
+		}
+
+	internal TimeSpan FirstReportBudget (DateTime now)
+		{
+		DateTime due = started.AddSeconds (FIRST_REPORT_SECONDS);
+		return now < started || now >= due
+			? TimeSpan.Zero
+			: TimeSpan.FromMilliseconds (Math.Min (9000, Math.Ceiling ((due - now).TotalMilliseconds)));
+		}
 
 	internal bool Closed => State == Phase.Closed;
 
-	internal bool Ready (DateTime now) => !Closed && _lastReport != default &&
+	internal bool Ready (DateTime now) => !Closed && State != Phase.Recovering && _lastReport != default &&
 		 now >= _lastReport && now - _lastReport < TimeSpan.FromSeconds (STALE_SECONDS);
 
-	internal bool Stable => _firstReport != default && _lastReport - _firstReport >= TimeSpan.FromSeconds (45);
+	internal DateTime? ProbeDue => State switch
+		{
+			Phase.Reporting => _lastReport.AddSeconds (PROBE_SECONDS),
+			Phase.AwaitingReport when ProbeFirstReport => started.AddSeconds (FIRST_PROBE_SECONDS),
+			_ => null
+			};
 
-	internal void Close () => State = Phase.Closed;
+	internal bool Reported => _lastReport != default;
+
+	internal bool Stable => Reported && _lastReport - _steadySince >= TimeSpan.FromSeconds (STABLE_SECONDS);
+
+	internal Task? Wake => _recovery?.Task ?? LanWake;
+
+	internal void Close ()
+		{
+		State = Phase.Closed;
+		EndRecovery ();
+		}
+
+	private void EndRecovery ()
+		{
+		_ = _recovery?.TrySetResult (true);
+		_recovery = null;
+		}
 
 	internal bool Accept (DateTime report, DateTime now)
 		{
-		if (Closed || report == default || report < started || report > now || report < _lastReport)
+		if (Closed || report == default || report < started || report > now || report < _lastReport ||
+				now - report >= TimeSpan.FromSeconds (STALE_SECONDS))
 			{
 			return false;
 			}
 
 		if (report > _lastReport)
 			{
-			if (_firstReport == default)
+			if (!Reported || report - _lastReport >= TimeSpan.FromSeconds (STALE_SECONDS))
 				{
-				_firstReport = report;
+				_steadySince = report;
 				}
 
 			_lastReport = report;
 			State = Phase.Reporting;
+			EndRecovery ();
 			}
 
 		return Ready (now);
 		}
 
-	// A report can only push the next deadline later. The existing timer may
-	// wake early and recompute it. There is no per-second watchdog poll.
+	// A report during recovery can bring the next probe forward. Wake that
+	// wait explicitly. Other timers may wake early and recompute their delay.
 	internal TimeSpan Delay (DateTime now)
 		{
 		if (now < started || (_lastReport != default && now < _lastReport))
@@ -71,13 +143,13 @@ internal sealed class ControlLink (DateTime started)
 			return TimeSpan.Zero;
 			}
 
-		DateTime due = State switch
+		DateTime due = ProbeDue ?? State switch
 			{
-				Phase.AwaitingReport when BootProbe => started.AddSeconds (4),
 				Phase.Probing when _lastReport == default => started.AddSeconds (FIRST_REPORT_SECONDS),
 				Phase.AwaitingReport => started.AddSeconds (FIRST_REPORT_SECONDS),
-				Phase.Reporting => _lastReport.AddSeconds (PROBE_SECONDS),
 				Phase.Probing => _lastReport.AddSeconds (STALE_SECONDS),
+				Phase.FirstWait => _recovery?.Task.IsCompleted == true ? now : _firstWaitUntil,
+				Phase.Recovering => _lastReport.AddSeconds (RECOVERY_SECONDS),
 				_ => now
 				};
 		return due <= now ? TimeSpan.Zero : TimeSpan.FromMilliseconds (Math.Ceiling ((due - now).TotalMilliseconds));
@@ -85,15 +157,29 @@ internal sealed class ControlLink (DateTime started)
 
 	internal Step Tick (DateTime now)
 		{
+		if (State == Phase.AwaitingReport && _lanReturn.Task.IsCompleted && FirstReportBudget (now) > TimeSpan.Zero)
+			{
+			State = Phase.Probing;
+			return Step.LanProbe;
+			}
+
 		if (Delay (now) > TimeSpan.Zero)
 			{
 			return Step.Wait;
 			}
 
-		if (State == Phase.AwaitingReport && BootProbe && now >= started && now < started.AddSeconds (FIRST_REPORT_SECONDS))
+		if (State == Phase.AwaitingReport && ProbeFirstReport && now >= started && now < started.AddSeconds (FIRST_REPORT_SECONDS))
 			{
 			State = Phase.Probing;
-			return Step.Probe;
+			return Step.FirstProbe;
+			}
+
+		if (State is Phase.Reporting or Phase.Probing && Reported &&
+				now >= _lastReport.AddSeconds (STALE_SECONDS) && now < _lastReport.AddSeconds (RECOVERY_SECONDS))
+			{
+			State = Phase.Recovering;
+			_recovery = new (TaskCreationOptions.RunContinuationsAsynchronously);
+			return Step.Suspend;
 			}
 
 		if (State != Phase.Reporting || !Ready (now))

@@ -31,53 +31,76 @@ internal sealed partial class HomeMediaZoneJsonContext : JsonSerializerContext
 
 internal sealed class FetchPauseRouteGuard (FetchPauseRouteSettings settings, Action<string> reportError, Action<string> reportDecision)
 	{
-	private static readonly TimeSpan _queryTimeout = TimeSpan.FromSeconds (8);
-	private DateTime _retryAfter;
+	private sealed record Connection (IRouteReader Reader, CancellationToken Stop, Action Recover);
+	private Connection? _connection;
 
-	public FetchPauseRouteSettings Settings
-		{
-		get;
-		} = settings;
+	public FetchPauseRouteSettings Settings { get; } = settings;
 
-	public async Task<bool> AllowLivePauseAsync (CancellationToken token)
+	internal void Attach (IRouteReader routes, CancellationToken stop, Action recover) =>
+		Interlocked.Exchange (ref _connection, new Connection (routes, stop, recover));
+
+	internal void Detach (IRouteReader? routes)
 		{
-		if (DateTime.UtcNow < _retryAfter)
+		var current = Volatile.Read (ref _connection);
+		if (current != null && ReferenceEquals (routes, current.Reader))
 			{
-			return false;
+			Interlocked.CompareExchange (ref _connection, null, current);
+			}
+		}
+
+	// Sample Home at command receipt, independently of the command queue and Fetch's
+	// media reply. A later return to this source cannot turn a departure into Pause.
+	internal Func<CancellationToken, Task<bool>> CapturePause ()
+		{
+		var connection = Volatile.Read (ref _connection);
+		var route = SampleAsync (connection);
+		return async token =>
+			{
+			RouteUse result = await route.ConfigureAwait (false);
+			token.ThrowIfCancellationRequested ();
+			if (connection == null || connection.Stop.IsCancellationRequested ||
+				!ReferenceEquals (connection, Volatile.Read (ref _connection)))
+				{
+				result = RouteUse.Unknown;
+				}
+
+			reportDecision (result switch
+				{
+				RouteUse.Selected => "Manual live Pause allowed while Fetch is selected",
+				RouteUse.Unused => "Live Pause ignored because Fetch is no longer selected",
+				_ => "Live Pause withheld because the source at Pause could not be confirmed"
+				});
+			return result == RouteUse.Selected;
+			};
+		}
+
+	private async Task<RouteUse> SampleAsync (Connection? connection)
+		{
+		if (connection == null || connection.Stop.IsCancellationRequested)
+			{
+			return RouteUse.Unknown;
 			}
 
-		string stage = "connecting to Home";
 		try
 			{
-			if (Settings.SourceId is not int sourceId)
-				{
-				throw new InvalidDataException ("The Home media source ID is not configured.");
-				}
-			// Give Home time to publish the deselection before checking a potentially automatic Pause.
-			await Task.Delay (460, token).ConfigureAwait (false);
-			using var deadline = CancellationTokenSource.CreateLinkedTokenSource (token);
-			deadline.CancelAfter (_queryTimeout);
-			using var connection = new FetchHomeRoutes (Settings);
-			await connection.ConnectAsync (deadline.Token).ConfigureAwait (false);
-			stage = "reading Home room routes";
-			var response = await connection.ReadZonesAsync (deadline.Token).ConfigureAwait (false);
-			bool routed = IsFetchRouted (sourceId, response);
-			reportDecision (routed ? "Manual live Pause allowed while Fetch is selected" : "Live Pause ignored because Fetch is no longer selected");
-			return routed;
-			}
-		catch (OperationCanceledException) when (token.IsCancellationRequested)
-			{
-			throw;
+			// Allow Home to publish the route change, but never wait for an SSH login.
+			using var limit = CancellationTokenSource.CreateLinkedTokenSource (connection.Stop);
+			limit.CancelAfter (1000);
+			await Task.Delay (200, limit.Token).ConfigureAwait (false);
+			RouteUse route = await connection.Reader.ReadAsync (limit.Token).ConfigureAwait (false);
+			limit.Token.ThrowIfCancellationRequested ();
+			return route;
 			}
 		catch (Exception error)
 			{
-			// With the guard enabled, an unknown route must not pause a live broadcast.
-			_retryAfter = DateTime.UtcNow.AddSeconds (10);
-			string reason = error is InvalidDataException ? error.Message : error.GetType ().Name;
-			string message = $"Fetch live Pause withheld while {stage} ({reason}).";
-			reportDecision (message);
-			reportError (message);
-			return false;
+			if (!connection.Stop.IsCancellationRequested &&
+				ReferenceEquals (Interlocked.CompareExchange (ref _connection, null, connection), connection))
+				{
+				reportError ($"Fetch live Pause route unavailable ({error.GetType ().Name}).");
+				connection.Recover ();
+				}
+
+			return RouteUse.Unknown;
 			}
 		}
 

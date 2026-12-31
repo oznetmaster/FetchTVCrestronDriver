@@ -100,15 +100,18 @@ public sealed partial class Receiver
 	private void ApplyPresence (Session session, FetchLanBinding binding, bool verified, DateTime lost, BoxState cached)
 		{
 		DateTime now = DateTime.UtcNow;
-		session._retry.Observe (verified, session._clock.ElapsedMilliseconds);
+		session._retry.Observe (verified, session._clock.ElapsedMilliseconds, session._active?._link);
 		if (verified)
 			{
+			_ = session._timeline.Returned (session._clock.ElapsedMilliseconds);
 			ConfirmReceiver ();
 			}
 
 		if (binding.Evidence != null && now - binding.LastSeenAt < FetchLanPresence._lanEvidenceLifetime)
 			{
-			string message = $"LAN reachable ({binding.Evidence}). Control unavailable. Reconnecting to Fetch cloud.";
+			string action = session._active?._link.State == ControlLink.Phase.Recovering
+				? "Waiting for receiver feedback." : "Reconnecting to Fetch cloud.";
+			string message = $"LAN reachable ({binding.Evidence}). Control unavailable. {action}";
 			if (_lastOnline)
 				{
 				UpdateStatus (session, message);

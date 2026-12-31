@@ -32,12 +32,14 @@ public sealed class StateMachineTests
 		}
 
 	[Test]
-	public void MissedProbeWindowGoesDirectlyToReconnect ()
+	public void MissedProbeWindowSuspendsUntilTheAbsoluteDeadline ()
 		{
 		var link = new ControlLink (_start);
 		_ = link.Accept (_start, _start);
-		Assert.That (link.Tick (_start.AddSeconds (28)), Is.EqualTo (ControlLink.Step.Reconnect));
 		Assert.That (link.Delay (_start.AddSeconds (18).AddTicks (-1)), Is.EqualTo (TimeSpan.FromMilliseconds (1)));
+		Assert.That (link.Tick (_start.AddSeconds (28)), Is.EqualTo (ControlLink.Step.Suspend));
+		Assert.That (link.Delay (_start.AddSeconds (28)), Is.EqualTo (TimeSpan.FromSeconds (37)));
+		Assert.That (link.Tick (_start.AddSeconds (65)), Is.EqualTo (ControlLink.Step.Reconnect));
 		}
 
 	[TestCase (false, false, true, "Park")]
@@ -72,6 +74,8 @@ public sealed class StateMachineTests
 
 		internal Task Enqueue (Func<Task> send) => _loop.ReadAsync (() => _commands.Enqueue (send)).Unwrap ();
 
+		internal void Suspend () => _loop.Post (_commands.DiscardPending);
+
 		internal void CloseFromTransition () => _commands.Close ();
 
 		internal void Close () => _loop.Post (_commands.Close);
@@ -79,6 +83,32 @@ public sealed class StateMachineTests
 		internal FetchCommands.Phase State => _commands.State;
 
 		internal Task FlushAsync () => _loop.ReadAsync (() => true);
+		}
+
+	[Test]
+	public async Task QuickRecoveryDoesNotReplayQueuedOrUnavailableKeys ()
+		{
+		bool ready = true;
+		var queue = new CommandFixture (() => ready, e => throw e);
+		var block = Signal ();
+		int sends = 0;
+		Task Send ()
+			{
+			Interlocked.Increment (ref sends);
+			return Task.CompletedTask;
+			}
+		Task first = queue.Enqueue (() => block.Task);
+		Task pending = queue.Enqueue (Send);
+		await queue.FlushAsync ();
+		ready = false;
+		queue.Suspend ();
+		await queue.Enqueue (Send);
+		Assert.That (await Task.WhenAny (pending, Task.Delay (1500)), Is.SameAs (pending));
+		ready = true;
+		Task next = queue.Enqueue (Send);
+		block.SetResult (true);
+		await Task.WhenAll (first, pending, next);
+		Assert.That (sends, Is.EqualTo (1));
 		}
 
 	[Test]

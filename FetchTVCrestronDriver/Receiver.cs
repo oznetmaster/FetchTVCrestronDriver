@@ -30,6 +30,11 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 	private volatile Published _published = new (null, null);
 	private readonly IComponentLogger _log;
 	private volatile BoxState _state = new ();
+	private volatile string _recoveryTimeline = "";
+
+	[EntityProperty (Id = "fetchRecoveryTimeline")]
+	public string LastRecoveryTimeline => _recoveryTimeline;
+
 	private volatile string _status = "Not configured";
 	private Session? _current;
 	private readonly HomePlaybackProtection.ResumeOnSelection _resume = new ();
@@ -48,7 +53,10 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 		: base (DriverController.RootControllerId)
 		{
 		_log = resources.Logger.GetComponentLogger (LoggingConstants.ComponentTypeOther, "Fetch TV");
+		_driverId = args.DriverId.ToString ();
+		_historyWriter = new ReceiverLoop (StorageFailed);
 		_loop = new ReceiverLoop (error => _log.Warning ("Fetch transition failed (" + error.GetType ().Name + ")."));
+		_commandHistory = new CommandHistory (ScheduleCommandHistory);
 		_readiness = new HomeMediaAvailability.MediaAvailability (new object (), value => _loop.Post (() => SetReady (value)));
 		var settings = DataDrivenConfigurationControllerArgs.FromResources (args, resources, ControllerId);
 		Configuration = new DelegateDataDrivenConfigurationController (settings, Apply, null, null);
@@ -127,6 +135,7 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 		internal DateTime? _cloudLostAt;
 		internal Connection? _active;
 		internal int _failures;
+		internal readonly RecoveryTimeline _timeline = new ();
 		internal readonly ReceiverRetry _retry = new ();
 		internal readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew ();
 		internal readonly SemaphoreSlim _presenceChanged = new (0, 1);
@@ -214,6 +223,13 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 			}
 		}
 
+	private void SetTimeline (string value)
+		{
+		string previous = _recoveryTimeline;
+		_recoveryTimeline = value;
+		NotifyPropertyChanged ("fetchRecoveryTimeline", new DriverEntityValue (previous), new DriverEntityValue (value));
+		}
+
 	private void ClearConfiguration ()
 		{
 		_resume.Configure (false);
@@ -221,6 +237,11 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 		_routeGuard = null;
 		ReportControl (true);
 		Reset ();
+		_historyStore = null;
+		_completed = [];
+		PublishHistory ();
+		SetTimeline ("");
+		SetIncident (CloudIncident._empty, false);
 		}
 
 	private void Configure (Desired next)
@@ -257,6 +278,8 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 			}
 
 		Reset ();
+		_commandHistory.Clear ();
+		RestoreIncident (id);
 		var session = new Session (code, pin, id);
 		_current = session;
 		_ = Task.Run (() => RunAsync (session));
@@ -467,6 +490,11 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 		_lastPower = AsPower (next) ?? (_lastOnline ? previousPower : null);
 		if (fromCloud && next.Online && sender != null)
 			{
+			if (_incident.Open)
+				{
+				SetIncident (_incident.Recovered (DateTime.UtcNow));
+				}
+
 			var previousAddress = sender._lastCloudAddress;
 			sender._lastCloudState = next;
 			if (FetchLanPresence.ParseReceiverAddress (next.Address) is { } address)
@@ -476,7 +504,9 @@ public sealed partial class Receiver : ReflectedAttributeDriverEntity
 
 			if (sender._cloudLostAt is DateTime lost)
 				{
-				sender._retry.Recovered ();
+				long recovered = sender._clock.ElapsedMilliseconds;
+				sender._retry.Recovered (recovered);
+				SetTimeline (sender._timeline.End (recovered));
 				_log.Warning ("Fetch control restored after " + (int)(DateTime.UtcNow - lost).TotalSeconds + " seconds.");
 				}
 
