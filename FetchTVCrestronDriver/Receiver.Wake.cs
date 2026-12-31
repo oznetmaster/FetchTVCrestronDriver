@@ -76,7 +76,7 @@ public sealed partial class Receiver
 	private void StartRoomObservation (Session session)
 		{
 		StopRoomObservation ();
-		var guard = _routeGuard;
+		FetchPauseRouteGuard? guard = _routeGuard;
 		if (guard?.Settings is not { SourceId: int source } settings)
 			{
 			return;
@@ -108,7 +108,7 @@ public sealed partial class Receiver
 
 	private async Task ObserveRoomAsync (Session session, FetchPauseRouteGuard guard, int source, CancellationToken token)
 		{
-		var settings = guard.Settings;
+		FetchPauseRouteSettings settings = guard.Settings;
 		var selection = new FetchWakeSelection ();
 		FetchHomeRoutes? routes = null;
 		RouteStep step;
@@ -143,20 +143,20 @@ public sealed partial class Receiver
 								await routes.ConnectAsync (opening.Token).ConfigureAwait (false);
 								}
 
-							await _loop.ReadAsync (() =>
+							_ = await _loop.ReadAsync (() =>
 								{
-								if (Observing (session, settings, token))
-									{
-									guard.Attach (routes, token, () => _loop.Post (() =>
+									if (Observing (session, settings, token))
 										{
-										if (Observing (session, settings, token))
+										guard.Attach (routes, token, () => _loop.Post (() =>
 											{
-											StartRoomObservation (session);
-											}
-										}));
-									}
+												if (Observing (session, settings, token))
+													{
+													StartRoomObservation (session);
+													}
+											}));
+										}
 
-								return true;
+									return true;
 								}).ConfigureAwait (false);
 							step = RouteStep.Read;
 							break;

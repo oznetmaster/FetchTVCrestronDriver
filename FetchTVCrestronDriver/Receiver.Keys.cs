@@ -28,8 +28,8 @@ public sealed partial class Receiver
 		{
 		if (action is CommandFunction.High or CommandFunction.Pulse)
 			{
-			var guard = _routeGuard;
-			var snapshot = paused ? guard?.CapturePause () : null;
+			FetchPauseRouteGuard? guard = _routeGuard;
+			Func<CancellationToken, Task<bool>>? snapshot = paused ? guard?.CapturePause () : null;
 			_ = QueueAsync (paused ? "Pause" : "Play", async (remote, token, entry) =>
 				{
 					async Task<bool> CheckRouteAsync (CancellationToken ct)

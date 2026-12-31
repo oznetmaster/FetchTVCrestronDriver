@@ -39,7 +39,9 @@ internal sealed class ReceiverRetry
 		{
 		if (failures == 0 || _presence == Presence.Missing || _resume.CurrentCount != 0 || Fast (now) ||
 				!link.ListenForFirst (utc, DelaySeconds (failures + 1, now)))
+			{
 			return false;
+			}
 
 		_firstWaitStarted = now;
 		return true;

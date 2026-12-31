@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "oznetmaster/BuildAutomation",
-  "sourceCommit": "77ab6ddfdcafe483d3b37591acf1054f4ce3bc7a",
+  "sourceCommit": "e64a67082a38e32c951b36336ad7a6ce1483b2c2",
   "sourceDirectory": "PublicDriverPackaging",
   "policy": "Every public driver pkg including betas requires the complete driver LICENSE in root THIRD-PARTY-NOTICES.txt. Submission PDFs are excluded.",
   "files": {

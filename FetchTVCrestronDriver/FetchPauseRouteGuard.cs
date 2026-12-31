@@ -41,10 +41,10 @@ internal sealed class FetchPauseRouteGuard (FetchPauseRouteSettings settings, Ac
 
 	internal void Detach (IRouteReader? routes)
 		{
-		var current = Volatile.Read (ref _connection);
+		Connection? current = Volatile.Read (ref _connection);
 		if (current != null && ReferenceEquals (routes, current.Reader))
 			{
-			Interlocked.CompareExchange (ref _connection, null, current);
+			_ = Interlocked.CompareExchange (ref _connection, null, current);
 			}
 		}
 
@@ -52,25 +52,25 @@ internal sealed class FetchPauseRouteGuard (FetchPauseRouteSettings settings, Ac
 	// media reply. A later return to this source cannot turn a departure into Pause.
 	internal Func<CancellationToken, Task<bool>> CapturePause ()
 		{
-		var connection = Volatile.Read (ref _connection);
-		var route = SampleAsync (connection);
+		Connection? connection = Volatile.Read (ref _connection);
+		Task<RouteUse> route = SampleAsync (connection);
 		return async token =>
 			{
-			RouteUse result = await route.ConfigureAwait (false);
-			token.ThrowIfCancellationRequested ();
-			if (connection == null || connection.Stop.IsCancellationRequested ||
-				!ReferenceEquals (connection, Volatile.Read (ref _connection)))
-				{
-				result = RouteUse.Unknown;
-				}
+				RouteUse result = await route.ConfigureAwait (false);
+				token.ThrowIfCancellationRequested ();
+				if (connection == null || connection.Stop.IsCancellationRequested ||
+					!ReferenceEquals (connection, Volatile.Read (ref _connection)))
+					{
+					result = RouteUse.Unknown;
+					}
 
-			reportDecision (result switch
-				{
-				RouteUse.Selected => "Manual live Pause allowed while Fetch is selected",
-				RouteUse.Unused => "Live Pause ignored because Fetch is no longer selected",
-				_ => "Live Pause withheld because the source at Pause could not be confirmed"
-				});
-			return result == RouteUse.Selected;
+				reportDecision (result switch
+					{
+						RouteUse.Selected => "Manual live Pause allowed while Fetch is selected",
+						RouteUse.Unused => "Live Pause ignored because Fetch is no longer selected",
+						_ => "Live Pause withheld because the source at Pause could not be confirmed"
+						});
+				return result == RouteUse.Selected;
 			};
 		}
 

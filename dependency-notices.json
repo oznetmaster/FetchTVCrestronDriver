@@ -134,9 +134,9 @@
   "components": [
     {
       "assembly": "HomeQueueDetection.dll",
-      "sha256": "f1a184381537c2d34115c1878723494d480b0e213731b47fec4d2f853dd35eab",
+      "sha256": "d41e9b00221875b09e36261ab4c744e30c3e5c22374ab6a197816af5af6bbcb0",
       "packageId": "HomeQueueDetection",
-      "packageVersion": "0.1.0 (shared source)",
+      "packageVersion": "0.1.0 (shared source 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7)",
       "license": "MIT with Commons Clause and system integration exception",
       "copyright": "Copyright (c) 2026 Neil Colvin",
       "noticeIds": [
@@ -344,9 +344,9 @@
     },
     {
       "assembly": "HomePlaybackProtection.dll",
-      "sha256": "7ec74cfc4c57402a2e8780cc9a3df01142962a5ebd83615e58d395fab58de503",
+      "sha256": "6ef07ae995d70b355437209b6cf62c5e85dae3de1e2da78e113a8c264bbe8581",
       "packageId": "HomePlaybackProtection",
-      "packageVersion": "0.1.0 (shared source)",
+      "packageVersion": "0.1.0 (shared source 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7)",
       "license": "MIT with Commons Clause and system integration exception",
       "copyright": "Copyright (c) 2026 Neil Colvin",
       "noticeIds": [

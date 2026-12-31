@@ -4,7 +4,7 @@ Driver license documents: driver-license
 
 Merged dependency inventory (third-party terms remain applicable):
 
-HomeQueueDetection 0.1.0 (shared source) (HomeQueueDetection.dll)
+HomeQueueDetection 0.1.0 (shared source 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7) (HomeQueueDetection.dll)
 Declared license: MIT with Commons Clause and system integration exception
 Copyright (c) 2026 Neil Colvin
 Documents: driver-license
@@ -94,7 +94,7 @@ Declared license: MIT
 SSH.NET contributors; see included license
 Documents: ssh-net
 
-HomePlaybackProtection 0.1.0 (shared source) (HomePlaybackProtection.dll)
+HomePlaybackProtection 0.1.0 (shared source 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7) (HomePlaybackProtection.dll)
 Declared license: MIT with Commons Clause and system integration exception
 Copyright (c) 2026 Neil Colvin
 Documents: driver-license

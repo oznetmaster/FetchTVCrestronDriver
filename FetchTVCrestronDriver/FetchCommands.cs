@@ -78,6 +78,7 @@ internal sealed class FetchCommands (ReceiverLoop loop, Func<bool> usable, Actio
 			item._entry?.Finish (State == Phase.Closed ? "closed" : "not-ready");
 			_ = item._done.TrySetResult (false);
 			}
+
 		_queued.Enqueue (current);
 		}
 

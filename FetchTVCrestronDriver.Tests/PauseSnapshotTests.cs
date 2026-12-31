@@ -3,6 +3,7 @@
 // The Commons Clause and system integration exception in LICENSE apply.
 
 using HomePlaybackProtection;
+
 using NUnit.Framework;
 
 namespace FetchTVCrestronDriver.Tests;
@@ -13,7 +14,9 @@ public class PauseSnapshotTests
 	private sealed class Reader (Func<Task<RouteUse>> read) : IRouteReader
 		{
 		public Task<RouteUse> ReadAsync (CancellationToken token) => read ();
-		public void Dispose () { }
+		public void Dispose ()
+			{
+			}
 		}
 
 	private static FetchPauseRouteGuard Guard () =>
@@ -22,17 +25,17 @@ public class PauseSnapshotTests
 	[Test]
 	public async Task ReturningBeforeMediaFeedbackDoesNotAuthoriseDeparturePause ()
 		{
-		var guard = Guard ();
+		FetchPauseRouteGuard guard = Guard ();
 		RouteUse route = RouteUse.Unused;
 		var read = new TaskCompletionSource<bool> (TaskCreationOptions.RunContinuationsAsynchronously);
 		using var reader = new Reader (() =>
 			{
-			var response = Task.FromResult (route);
-			read.TrySetResult (true);
-			return response;
+				Task<RouteUse> response = Task.FromResult (route);
+				_ = read.TrySetResult (true);
+				return response;
 			});
 		guard.Attach (reader, CancellationToken.None, () => { });
-		var departure = guard.CapturePause ();
+		Func<CancellationToken, Task<bool>> departure = guard.CapturePause ();
 		Assert.That (await Task.WhenAny (read.Task, Task.Delay (3000)), Is.SameAs (read.Task));
 		route = RouteUse.Selected;
 		Assert.That (await departure (CancellationToken.None), Is.False);
@@ -42,12 +45,12 @@ public class PauseSnapshotTests
 	[Test]
 	public async Task LateConnectionAndReplacedSessionCannotAuthorisePause ()
 		{
-		var guard = Guard ();
-		var missing = guard.CapturePause ();
+		FetchPauseRouteGuard guard = Guard ();
+		Func<CancellationToken, Task<bool>> missing = guard.CapturePause ();
 		using var reader = new Reader (() => Task.FromResult (RouteUse.Selected));
 		guard.Attach (reader, CancellationToken.None, () => { });
 		Assert.That (await missing (CancellationToken.None), Is.False);
-		var previous = guard.CapturePause ();
+		Func<CancellationToken, Task<bool>> previous = guard.CapturePause ();
 		using var current = new Reader (() => Task.FromResult (RouteUse.Selected));
 		guard.Attach (current, CancellationToken.None, () => { });
 		guard.Detach (reader);
@@ -58,7 +61,7 @@ public class PauseSnapshotTests
 	[Test]
 	public async Task BrokenReaderFailsClosedAndRequestsRecoveryOnce ()
 		{
-		var guard = Guard ();
+		FetchPauseRouteGuard guard = Guard ();
 		int attempts = 0;
 		using var reader = new Reader (() => throw new IOException ());
 		guard.Attach (reader, CancellationToken.None, () => attempts++);

@@ -65,7 +65,9 @@ internal sealed class ControlLink (DateTime started)
 		{
 		if (Reported || State is not (Phase.AwaitingReport or Phase.Probing) ||
 				seconds <= 0 || now < started.AddSeconds (FIRST_REPORT_SECONDS))
+			{
 			return false;
+			}
 
 		State = Phase.FirstWait;
 		_firstWaitUntil = now.AddSeconds (seconds);

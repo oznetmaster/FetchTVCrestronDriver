@@ -6,7 +6,7 @@
   "payloadFile": "FetchTVCrestronDriver.pkg",
   "containsManagedDllPayload": false,
   "packageId": "CrestronHomeDriver.Fetch.MightyMini",
-  "packageVersion": "0.2.0-beta.1",
+  "packageVersion": "0.2.1-beta.1",
   "displayName": "FetchTVCrestronDriverV2",
   "vendor": "Fetch",
   "driverCategory": "Cable Box",
@@ -15,7 +15,7 @@
   "minimumCrestronHomeOsVersion": "4.013.0179",
   "driverModel": "Fetch TV Mighty and Mini",
   "driverId": "6a21a62f-afa2-45e8-bc22-868c71a561ae",
-  "driverVersion": "0.1.001.0055",
-  "payloadSha256": "d8b78719d918eaf132d5b58435a53405d963943c5c2de362728ec9ff0365cc70",
-  "noticesSha256": "4df0389b050fabcd7a563de8a061520e073be81d28b4c2fafebb807542f64932"
+  "driverVersion": "0.1.001.0089",
+  "payloadSha256": "9884f6fbdb4457827f1e34cd690e2c7f83f9a5a3589f4ba86a9f56f900ca1b6f",
+  "noticesSha256": "4c86464da4a7fd3542662571a1d463c23bb84165658b690d50bf59ebffa4d39f"
 }

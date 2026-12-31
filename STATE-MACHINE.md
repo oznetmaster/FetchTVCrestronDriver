@@ -18,16 +18,17 @@ The SDK requires synchronous configuration errors. [Receiver](FetchTVCrestronDri
 | Cloud session | Recoverable connection failure | Stop accepting commands and retry after 1, 2, 4, 8, 15 then 30 seconds, plus jitter. Stable reports for 45 seconds reset the failure count on disconnect. |
 | [Retry policy](FetchTVCrestronDriver/ReceiverRetry.cs) | First verified LAN return after a missing observation during an outage | Interrupt the retry wait once. Cap further delays at four seconds plus jitter for up to one minute. End recovery on fresh cloud feedback. LAN return alone cannot restore control. |
 | Retry policy | Explicit reconnect while controllable | Skip the next retry wait once. Keep the failure counter. |
-| Control link | New socket during fast recovery, still waiting for a report at four seconds | Request one media refresh on this socket. Keep the initial report timeout. |
-| [Control link](FetchTVCrestronDriver/ControlLink.cs) | First report missing for 12 seconds | Reconnect. Opening a socket alone never sets control ready. |
+| Control link | New socket during recovery with receiver presence not known missing, still waiting for a report at four seconds | Request one media refresh on this socket. A verified LAN return can trigger an earlier probe. Keep the initial report timeout. |
+| [Control link](FetchTVCrestronDriver/ControlLink.cs) | First report missing for 12 seconds | Reconnect or, after prior failure when eligible, spend the existing retry wait listening for a late first report. Opening a socket alone never sets control ready. A verified LAN return can interrupt that wait. |
 | Control link | Fresh report | Enter Reporting and move the next deadline. Ignore old, future or out-of-order reports. |
-| Control link | No new report for 18 seconds | Probe once with a refresh. At 28 seconds without current feedback, reconnect. An early timer wake recalculates the deadline. |
+| Control link | No new report for 18 seconds | Probe once with a refresh. At 28 seconds without fresh feedback, suspend control and discard pending commands. Listen on that socket until 65 seconds from the last report. Fresh feedback restores control; continued silence triggers reconnect. |
 | [Commands](FetchTVCrestronDriver/FetchCommands.cs) | Idle and ready | Dispatch the head command. While Sending, queue subsequent work in order. Limit the queue to 16 including the command in flight. |
 | Commands | Send completes | Recheck readiness and discard pending commands older than three seconds. Dispatch one valid command at a time. |
 | Commands | Socket closes | Complete pending requests without sending. Keep the in-flight request alive through completion. Never replay a key on a replacement connection. |
 | [LAN presence](FetchTVCrestronDriver/Receiver.Presence.cs) | Address learned or cloud lost | Learn identity, check presence during an outage, then park when no check is due. A semaphore interrupts the wait when state changes. |
 | [Room observer](FetchTVCrestronDriver/Receiver.Wake.cs) | Playback or standby changes | Park, connect, read the route, wait or back off according to the current need. The first route is a baseline. Only a subsequent selection can request a wake. Loss of control can defer that wake until readiness returns. |
 | Room observer | Unselected playback | Suppress unsolicited playback start feedback and recheck before pausing. Live broadcasts remain live. Time-shifted playback can be paused. Automatic resume is opt-in. |
+| [Live Pause route snapshot](FetchTVCrestronDriver/FetchPauseRouteGuard.cs) | Discrete Pause received | Start a bounded route read on the existing observer connection at receipt. A replaced, absent or unconfirmed connection withholds live Pause. While LIVE, the observer maintains the connection without periodic route reads. |
 
 ## Verification
 

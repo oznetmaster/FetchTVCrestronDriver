@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1-beta.1](https://github.com/oznetmaster/FetchTVCrestronDriver/releases/tag/native-v2-v0.2.1-beta.1)
+
+- Improve cloud feedback recovery with separate readiness, first-report and connection deadlines, including same-link recovery.
+- Capture the Home route when live Pause is requested; keep the existing observer connection while live without polling, and withhold Pause if the route cannot be confirmed.
+- Record bounded command/recovery diagnostics and persistent sanitized incident history.
+- Retain public FetchTVClient 1.1.0 and existing configuration; driver build 0.1.001.0089, SDK 30.
+
 ## 0.2.0-beta.1
 
 - Adds optional resume on source selection and an availability hold to keep Home routing steady during brief connection interruptions.

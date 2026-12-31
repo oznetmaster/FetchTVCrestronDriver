@@ -90,13 +90,14 @@ public sealed class StateMachineTests
 		{
 		bool ready = true;
 		var queue = new CommandFixture (() => ready, e => throw e);
-		var block = Signal ();
+		TaskCompletionSource<bool> block = Signal ();
 		int sends = 0;
 		Task Send ()
 			{
-			Interlocked.Increment (ref sends);
+			_ = Interlocked.Increment (ref sends);
 			return Task.CompletedTask;
 			}
+
 		Task first = queue.Enqueue (() => block.Task);
 		Task pending = queue.Enqueue (Send);
 		await queue.FlushAsync ();

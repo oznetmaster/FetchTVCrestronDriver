@@ -19,6 +19,7 @@ if ($version -cnotmatch '^\d+\.\d+\.\d+-beta\.[1-9]\d*$' -or $delivery.packageVe
     $payload.Name -cne $delivery.payloadFile -or (Get-FileHash -LiteralPath $payload.FullName).Hash -ine $delivery.payloadSha256) {
     throw 'The reviewed package and beta delivery manifest must match.'
 }
+& (Join-Path $root 'tools/Assert-PublicDistributionVersion.ps1') -RegisterPath (Join-Path $root 'driver-distributions.json') -DriverVersion $delivery.driverVersion
 $archive = [IO.Compression.ZipFile]::OpenRead($payload.FullName)
 try {
     $entry = $archive.GetEntry("$($spec.assembly).dat")

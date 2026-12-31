@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string] $ILRepack,
     [Parameter(Mandatory)][string] $BuildAutomation,
     [Parameter(Mandatory)][string] $DevToolsConsole,
-    [switch] $Restore
+    [switch] $Restore,
+    [string] $CompiledDirectory
 )
 $ErrorActionPreference='Stop'
 $name='FetchTVCrestronDriver'
@@ -15,14 +16,20 @@ $info=(Get-Content $definition -Raw | ConvertFrom-Json).GeneralInformation
 if ([Reflection.AssemblyName]::GetAssemblyName($ManifestUtil).Version -notlike '30.*') { throw 'Use SDK 30 ManifestUtil.' }
 $stage=Join-Path $PSScriptRoot "artifacts/$($info.DriverVersion)"
 if (Test-Path -LiteralPath $stage) { throw 'Use a new driver version or preserve the previous package before rebuilding.' }
-$bin=Join-Path $stage "build-$([Guid]::NewGuid().ToString('N'))"
-[string[]]$extra=if ($Restore) {@()} else {@('--no-restore')}
-Push-Location -LiteralPath $PSScriptRoot
-try {
-    if ((dotnet --version) -notmatch '^10\.') { throw 'Build Fetch with the .NET 10 SDK selected by global.json.' }
-    dotnet build "$project/$name.csproj" -c Release --output $bin @extra
-} finally { Pop-Location }
-if($LASTEXITCODE){throw 'Driver build failed'}
+if ($CompiledDirectory) {
+    if ($Restore) { throw 'Use either the inspected compile output or a fresh restore/build.' }
+    $bin = (Resolve-Path -LiteralPath $CompiledDirectory).Path
+    if (!(Test-Path -LiteralPath (Join-Path $bin "$name.dll") -PathType Leaf)) { throw 'Missing inspected driver assembly.' }
+} else {
+    $bin=Join-Path $stage "build-$([Guid]::NewGuid().ToString('N'))"
+    [string[]]$extra=if ($Restore) {@()} else {@('--no-restore')}
+    Push-Location -LiteralPath $PSScriptRoot
+    try {
+        if ((dotnet --version) -notmatch '^10\.') { throw 'Build Fetch with the .NET 10 SDK selected by global.json.' }
+        dotnet build "$project/$name.csproj" -c Release --output $bin @extra
+        if($LASTEXITCODE){throw 'Driver build failed'}
+    } finally { Pop-Location }
+}
 $driverAssembly=Join-Path $bin "$name.dll"
 $payload=Join-Path $stage "patched/$name.dll"
 $merged=Join-Path $stage "merged/$name.dll"

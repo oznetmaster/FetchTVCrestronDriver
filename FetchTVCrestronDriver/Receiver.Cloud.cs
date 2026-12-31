@@ -200,6 +200,7 @@ public sealed partial class Receiver
 					{
 					session._timeline.Mark (accepted, "SameLink");
 					}
+
 				Publish (session, report, "Receiver reporting. Control ready.");
 				if (priorDue != socket._link.ProbeDue)
 					{

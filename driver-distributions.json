@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "note": "Known allocation register initialized from the previous public release and OzNeil's confirmation that private builds through 0.1.001.0088 are allocated. Intermediate private artifact identities have not been supplied; the highest private reservation protects all lower numbers. Record every future allocated, distributed, withdrawn and public build with its exact identity. No private artifact is authorized for public distribution.",
+  "allocations": [
+    {
+      "driverVersion": "0.1.001.0055",
+      "purpose": "public-beta",
+      "status": "published",
+      "sha256": "d8b78719d918eaf132d5b58435a53405d963943c5c2de362728ec9ff0365cc70",
+      "sourceIdentity": "31c0fb9636edacc658baf2979cfdc715a7bbb8fc",
+      "downloadUrl": "https://github.com/oznetmaster/FetchTVCrestronDriver/releases/download/native-v2-v0.2.0-beta.1/FetchTVCrestronDriver.pkg"
+    },
+    {
+      "driverVersion": "0.1.001.0087",
+      "purpose": "lab-test",
+      "status": "distributed",
+      "sha256": null,
+      "sourceIdentity": "OzNeil lab build 87; reviewed public driver-source handoff b67b671049ff8b844c06fbaed7bbab2b136c9beb excludes lab-only client and diagnostic material",
+      "downloadUrl": null,
+      "note": "Private field/lab test artifact; exact lab digest not supplied. Never use as a public payload."
+    },
+    {
+      "driverVersion": "0.1.001.0088",
+      "purpose": "lab-rollback",
+      "status": "reserved",
+      "sha256": null,
+      "sourceIdentity": "OzNeil confirmed rollback reservation",
+      "downloadUrl": null
+    },
+    {
+      "driverVersion": "0.1.001.0089",
+      "purpose": "public-beta",
+      "status": "prepared",
+      "sha256": "9884f6fbdb4457827f1e34cd690e2c7f83f9a5a3589f4ba86a9f56f900ca1b6f",
+      "sourceIdentity": "b67b671049ff8b844c06fbaed7bbab2b136c9beb plus repository style-only changes; shared 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7; public FetchTVClient 1.1.0",
+      "downloadUrl": null,
+      "note": "Privately frozen candidate; publication held until exact package tested on both designated lab processors."
+    }
+  ]
+}
