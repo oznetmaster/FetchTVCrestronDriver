@@ -32,9 +32,9 @@
       "purpose": "public-beta",
       "status": "prepared",
       "sha256": "9884f6fbdb4457827f1e34cd690e2c7f83f9a5a3589f4ba86a9f56f900ca1b6f",
-      "sourceIdentity": "b67b671049ff8b844c06fbaed7bbab2b136c9beb plus repository style-only changes; shared 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7; public FetchTVClient 1.1.0",
-      "downloadUrl": null,
-      "note": "Privately frozen candidate; publication held until exact package tested on both designated lab processors."
+      "sourceIdentity": "af95437c3a4fb7b9362f4d05c3a1352a6ff77aab; b67b671049ff8b844c06fbaed7bbab2b136c9beb plus repository style-only changes; shared 4cb3ce5e3c2d68ce20b580e318cbb1f4e270aac7; public FetchTVClient 1.1.0",
+      "downloadUrl": "https://github.com/oznetmaster/FetchTVCrestronDriver/releases/download/native-v2-v0.2.1-beta.1/FetchTVCrestronDriver.pkg",
+      "note": "Exact frozen package passed live qualification on both designated processors on 31 December 2026. Existing settings and routing verified. Ready for authorized public release."
     }
   ]
 }
